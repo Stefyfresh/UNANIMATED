@@ -92,7 +92,7 @@ namespace UNANIMATED.VideoPlayback
                 if (!player.isPrepared || !player.canSetTime || VideoPlaybackController.isDone) return;
 
                 // VideoPlaybackController.videoSyncOffset = Mathf.Clamp(VideoPlaybackController.videoSyncOffset - (float)(player.time - position) * 1000f * Time.deltaTime * VideoPlaybackController.videoSyncKI, -VideoPlaybackController.videoSyncOffsetMaxThreshold, VideoPlaybackController.videoSyncOffsetMaxThreshold);
-                // if (!VideoPlaybackController.isSeeking && VideoPlaybackController.seekCooldownTime <= VideoPlaybackController.seekCooldown / 2f) VideoPlaybackController.videoSyncOffset = Mathf.SmoothDamp(VideoPlaybackController.videoSyncOffset, -(float)(player.time - position) * 1000f, ref VideoPlaybackController.videoSyncCorrectionVelocity, VideoPlaybackController.videoSyncTimebase);
+                if (!VideoPlaybackController.isSeeking && VideoPlaybackController.seekCooldownTime <= VideoPlaybackController.seekCooldown / 2f) VideoPlaybackController.videoSyncOffset = Mathf.SmoothDamp(VideoPlaybackController.videoSyncOffset, -(float)(player.time - position) * 1000f, ref VideoPlaybackController.videoSyncCorrectionVelocity, VideoPlaybackController.videoSyncTimebase);
 
                 if (JeffBezosController.approachTimeScale == 0)
                 {
@@ -108,6 +108,7 @@ namespace UNANIMATED.VideoPlayback
                 {
                     VideoPlaybackController.isPaused = false;
                     player.playbackSpeed = 1f;
+                    player.Play();
                     // player.Prepare();
                     VideoPlaybackController.SeekToVideoTime(position);
                 }
@@ -117,6 +118,7 @@ namespace UNANIMATED.VideoPlayback
                     if (VideoPlaybackController.seekCooldownTime <= 0 && Mathf.Abs(VideoPlaybackController.videoSyncOffset) >= VideoPlaybackController.videoSyncOffsetMaxThreshold)
                     {
                         // UNANIMATED.Logger.LogInfo("Video is very off-sync, fixing!");
+                        player.Play();
                         VideoPlaybackController.SeekToVideoTime(position);
                         // VideoPlaybackController.numCorrections++;
                     }

@@ -7,10 +7,10 @@ namespace UNANIMATED.VideoPlayback
 {
     public static class VideoPlaybackController
     {
-        public static readonly float seekCooldown = 1f;
+        public static readonly float seekCooldown = 0.5f;
         public static readonly float videoSyncOffsetMaxThreshold = 150f;
-        // public static readonly float videoSyncTimebase = 1f;
-        // public static readonly float maxPlaybackSpeedChange = 0.02f;
+        public static readonly float videoSyncTimebase = 1f;
+        public static readonly float maxPlaybackSpeedChange = 0.02f;
 
         // States
         public static bool showVideo;
@@ -20,7 +20,7 @@ namespace UNANIMATED.VideoPlayback
         public static float seekCooldownTime;
         public static bool isDone;
         public static float videoSyncOffset;
-        // public static float videoSyncCorrectionVelocity;
+        public static float videoSyncCorrectionVelocity;
         // public static int numCorrections;
 
         public static void Reset()
