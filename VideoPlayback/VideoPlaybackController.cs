@@ -1,3 +1,4 @@
+using Rhythm;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Video;
@@ -6,13 +7,25 @@ namespace UNANIMATED.VideoPlayback
 {
     public static class VideoPlaybackController
     {
+        public static readonly float seekCooldown = 1f;
+        public static readonly float videoSyncOffsetMaxThreshold = 150f;
+        // public static readonly float videoSyncTimebase = 1f;
+        // public static readonly float maxPlaybackSpeedChange = 0.02f;
+
+        // States
         public static bool showVideo;
         public static VideoPlayer player;
-
+        public static bool isPaused;
+        public static bool isSeeking;
+        public static float seekCooldownTime;
+        public static bool isDone;
+        public static float videoSyncOffset;
+        // public static float videoSyncCorrectionVelocity;
+        // public static int numCorrections;
 
         public static void Reset()
         {
-            if (player.targetTexture)
+            if (player && player.targetTexture)
             {
                 RenderTexture renderTexture = player.targetTexture;
                 renderTexture.Release();
@@ -21,7 +34,13 @@ namespace UNANIMATED.VideoPlayback
 
             showVideo = true;
             player = null;
-
+            isPaused = false;
+            isSeeking = false;
+            seekCooldownTime = 0;
+            isDone = false;
+            videoSyncOffset = 0;
+            // videoSyncCorrectionVelocity = 0;
+            // numCorrections = 0;
         }
 
 
@@ -62,11 +81,24 @@ namespace UNANIMATED.VideoPlayback
                     showVideo = false;
                     break;
                 case VideoOption.Show:
+                    // SeekToVideoTime(RhythmController.Instance.songTracker.Position / 1000f);
                     showVideo = true;
                     break;
                 case VideoOption.AspectRatioMode:
                     player.aspectRatio = currentCommand.GetEnumParam<VideoAspectRatio>(1);
                     break;
+            }
+        }
+
+
+        public static void SeekToVideoTime(double time)
+        {
+            if (player)
+            {
+                player.playbackSpeed = 1f;
+                player.frame = (long)(player.frameRate * time);
+                videoSyncOffset = 0;
+                isSeeking = true;
             }
         }
     }

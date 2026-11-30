@@ -80,7 +80,7 @@ namespace UNANIMATED.UI
 
             // Measure bars
             GameObject measureBarsParentObject = new("MeasureBars");
-            measureBarsParentObject.transform.parent = controller.transform;
+            measureBarsParentObject.transform.SetParent(controller.transform, false);
             measureBarsParent = measureBarsParentObject.transform;
             uiElementObjects.TryAdd(UIType.MeasureBars, [measureBarsParentObject]);
 

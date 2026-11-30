@@ -95,7 +95,9 @@ namespace UNANIMATED.Visuals
             switch (type)
             {
                 case VisualOption.Reset:
-                    Reset();
+                    currentTimeAndWeather = TimeAndWeatherOption.Reset;
+                    currentCloudRotation = 0;
+                    isInverted = false;
                     break;
                 case VisualOption.TimeAndWeather:
                     SetTimeAndWeather(currentCommand.GetEnumParamForced<TimeAndWeatherOption>(1), time);

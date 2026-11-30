@@ -24,8 +24,9 @@ namespace UNANIMATED.Character
 
         public static void Init(RhythmController controller)
         {
-            GameObject charSpawnerGO = GameObject.Find("Arcade Character Spawner");
             Reset();
+
+            GameObject charSpawnerGO = GameObject.Find("Arcade Character Spawner");
             spawner = charSpawnerGO.GetComponent<RhythmCharacterSelector>();
             bgCharacterColours.Add(BGCharacter.Left, Color.white);
             bgCharacterColours.Add(BGCharacter.LeftMiddle, Color.white);
@@ -111,7 +112,7 @@ namespace UNANIMATED.Character
             switch (type)
             {
                 case CharacterOption.Reset:
-                    Reset();
+                    Init(null);
                     ReplacePrimaryCharacter();
                     ReplaceSecondaryCharacter();
                     ReplaceBackgroundCharacters();
