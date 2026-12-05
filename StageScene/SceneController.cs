@@ -251,11 +251,17 @@ namespace UNANIMATED.StageScene
             while (preloadingScenes)
             {
                 JeffBezosController.canPause = false;
+                JeffBezosController.instance.DisableUIInputs();
                 yield return null;
             }
 
+            // Set load state
+            LevelManager.anim = LevelManager.LoadState.Complete;
+            JeffBezosController.pausedState = PausedState.None;
+
             // Reset gameplay when done
             yield return new WaitForEndOfFrame();
+            JeffBezosController.instance.EnableUIInputs();
             JeffBezosController.SetTimeScale(Mathf.Abs(RhythmController.Instance.timeScale), 0f);
             LevelManager.sceneHasLoaded = true;
             JeffBezosController.canPause = true;

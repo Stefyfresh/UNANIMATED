@@ -182,4 +182,22 @@ namespace UNANIMATED.StageScene
             return __instance.gameObject.scene == SceneManager.GetActiveScene();
         }
     }
+
+
+
+    // Stop the paused state updating during preloading
+    [HarmonyPatch(typeof(JeffBezosController))]
+    [HarmonyPatch(nameof(JeffBezosController.isPaused), MethodType.Getter)]
+    internal class JeffBezosControllerIsPausedPatch
+    {
+        static bool Prefix(ref bool __result)
+        {
+            if (UNANIMATED.effectsEnabled && SceneController.preloadingScenes)
+            {
+                __result = false;
+                return false;
+            }
+            else return true;
+        }
+    }
 }

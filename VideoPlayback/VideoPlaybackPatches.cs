@@ -79,7 +79,7 @@ namespace UNANIMATED.VideoPlayback
             // most of this doesn't work because the video player is STUPID
             // I won't even try to comment it, this is all a mess
 
-            if (UNANIMATED.effectsEnabled && UNANIMATED.videoEnabled && __instance.gameObject.scene == SceneController.primaryScene && __instance.video)
+            if (UNANIMATED.effectsEnabled && UNANIMATED.videoEnabled && __instance.gameObject.scene == SceneController.primaryScene && __instance.video && !string.IsNullOrEmpty(__instance.video.url))
             {
                 VideoPlayer player = __instance.video;
                 float position = __instance.controller.songTracker.Position / 1000f;

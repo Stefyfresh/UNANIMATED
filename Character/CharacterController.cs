@@ -117,6 +117,7 @@ namespace UNANIMATED.Character
                     ReplaceSecondaryCharacter();
                     ReplaceBackgroundCharacters();
                     break;
+
                 case CharacterOption.SetCharacter:
                     customPrimaryCharacter = currentCommand.GetStringParam(1);
                     if (customPrimaryCharacter == "Reset") customPrimaryCharacter = FileStorage.beatmapOptions.primaryCharacter;
@@ -128,15 +129,20 @@ namespace UNANIMATED.Character
 
                     ReplaceBackgroundCharacters();
                     break;
+
                 case CharacterOption.ShowAssist:
                     disableAssist = !currentCommand.GetBoolParam(1, true);
                     break;
+
                 case CharacterOption.SetOpacity:
                     float opacity = currentCommand.GetFloatParam(1);
+
                     if (primaryTweener != null && primaryTweener.IsActive()) primaryTweener.Kill();
+
                     if (time > 0) primaryTweener = DOTween.ToAlpha(() => primaryCharacterColour, delegate (Color x) { primaryCharacterColour = x; }, opacity, time).SetEase(Ease.OutQuad).SetAutoKill(true);
                     else primaryCharacterColour = new Color(primaryCharacterColour.r, primaryCharacterColour.g, primaryCharacterColour.b, opacity);
                     break;
+
                 case CharacterOption.SetBGOpacity:
                     SetBackgroundCharacterOpacity(currentCommand.GetFlagsEnumParam<BGCharacter>(2), currentCommand.GetFloatParam(1), time);
                     break;

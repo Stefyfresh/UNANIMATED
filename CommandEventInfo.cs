@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 
 namespace UNANIMATED
@@ -55,7 +56,7 @@ namespace UNANIMATED
 
         public float GetFloatParam(int index)
         {
-            return float.TryParse(GetStringParam(index), out float parsed) ? parsed : 0;
+            return float.TryParse(GetStringParam(index), NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed) ? parsed : 0;
         }
 
         public int GetIntParam(int index)
@@ -100,9 +101,9 @@ namespace UNANIMATED
             return [.. GetStringParam(index).Split(['|', ';'], StringSplitOptions.RemoveEmptyEntries).Select((str) => int.TryParse(str, out int parsed) ? parsed : 0)];
         }
 
-        public int[] GetFloatArrayParam(int index)
+        public float[] GetFloatArrayParam(int index)
         {
-            return [.. GetStringParam(index).Split(['|', ';'], StringSplitOptions.RemoveEmptyEntries).Select((str) => int.TryParse(str, out int parsed) ? parsed : 0)];
+            return [.. GetStringParam(index).Split(['|', ';'], StringSplitOptions.RemoveEmptyEntries).Select((str) => float.TryParse(str, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed) ? parsed : 0)];
         }
 
         public bool CommandsEqual(CommandEventInfo compare)
