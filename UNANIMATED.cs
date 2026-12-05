@@ -98,9 +98,9 @@ namespace UNANIMATED
 
             enableCameraMotion = Config.Bind(
                 "General",
-                "Enable Camera Movement",
+                "Enable Forced Camera Motion",
                 true,
-                "If enabled, any charts that include a command to turn on or off camera motion will ignore your current camera motion settings and change as the charter desires."
+                "If enabled, any charts that include a command to turn on or off camera motion will ignore your current camera motion settings and change mid-chart as specified by the charter."
             );
 
             // fourKeyLane1Key = Config.Bind(
