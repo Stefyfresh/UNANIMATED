@@ -31,7 +31,7 @@ namespace UNANIMATED
     {
         static void Postfix(ref bool __result)
         {
-            if (UNANIMATED.effectsEnabled)
+            if (UNANIMATED.effectsEnabled && UNANIMATED.enableCameraMotion.Value)
             {
                 if (GameplayController.screenShakeOverride) __result = true;
                 else __result = false;
@@ -47,7 +47,7 @@ namespace UNANIMATED
     {
         static void Postfix(ref bool __result)
         {
-            if (UNANIMATED.effectsEnabled)
+            if (UNANIMATED.effectsEnabled && UNANIMATED.enableCameraMotion.Value)
             {
                 if (GameplayController.screenRotOverride) __result = true;
                 else __result = false;
@@ -63,7 +63,7 @@ namespace UNANIMATED
     {
         static void Postfix(ref bool __result)
         {
-            if (UNANIMATED.effectsEnabled)
+            if (UNANIMATED.effectsEnabled && UNANIMATED.enableCameraMotion.Value)
             {
                 if (GameplayController.screenZoomOverride) __result = true;
                 else __result = false;

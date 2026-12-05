@@ -33,7 +33,7 @@ namespace UNANIMATED
     {
         public const string PLUGIN_GUID = "com.stefyfresh.UNANIMATED";
         public const string PLUGIN_NAME = "Stefyfresh's UNANIMATED";
-        public const string PLUGIN_VERSION = "0.1.29";
+        public const string PLUGIN_VERSION = "0.1.30";
         internal static new ManualLogSource Logger;
 
 
@@ -52,6 +52,7 @@ namespace UNANIMATED
         public static ConfigEntry<bool> enableUNANIMATED;
         public static ConfigEntry<bool> enableSceneSwitching;
         public static ConfigEntry<bool> enableForcedDefaultStage;
+        public static ConfigEntry<bool> enableCameraMotion;
         // public static ConfigEntry<KeyCode> fourKeyLane1Key;
         // public static ConfigEntry<KeyCode> fourKeyLane2Key;
         // public static ConfigEntry<KeyCode> fourKeyLane3Key;
@@ -93,6 +94,13 @@ namespace UNANIMATED
                 "Enable Forced Default Stage",
                 true,
                 "If enabled, any charts that include a command to set the default stage will have the custom default stage force enabled whether or not you have selected default stage in your settings."
+            );
+
+            enableCameraMotion = Config.Bind(
+                "General",
+                "Enable Camera Movement",
+                true,
+                "If enabled, any charts that include a command to turn on or off camera motion will ignore your current camera motion settings and change as the charter desires."
             );
 
             // fourKeyLane1Key = Config.Bind(
@@ -210,6 +218,7 @@ namespace UNANIMATED
                         ShaderMaskingController.GetCorrectShaders();
                         VisualController.Init(__instance);
                         UIController.Init(__instance);
+                        GameplayController.Init();
 
 
                         // Preload scenes if necessary
