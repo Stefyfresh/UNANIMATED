@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace UNANIMATED.UI
 {
-
+    // Fix the UI followers if force lock UI is enabled
     [HarmonyPatch(typeof(RhythmCanvasCamFollower))]
     [HarmonyPatch("Update")]
     internal class CameraFixedUpdatePatch
@@ -35,6 +35,7 @@ namespace UNANIMATED.UI
 
 
 
+    // Patch original position getter for force lock UI
     [HarmonyPatch(typeof(RhythmCamera))]
     [HarmonyPatch("GetOriginalPosition")]
     internal class SetTargetPointPatch
@@ -52,6 +53,7 @@ namespace UNANIMATED.UI
 
 
 
+    // Patch score display for alpha
     [HarmonyPatch(typeof(RhythmScoreDisplay))]
     [HarmonyPatch("FixedUpdate")]
     internal class ScoreDisplayFixedUpdatePatch
@@ -80,7 +82,7 @@ namespace UNANIMATED.UI
 
 
 
-
+    // Fix measure bar parents
     [HarmonyPatch(typeof(RhythmController))]
     [HarmonyPatch("UpdateTiming")]
     internal class UpdateTimingPatch
@@ -97,6 +99,7 @@ namespace UNANIMATED.UI
 
 
 
+    // Check the state of scaled UI elements and set accordingly
     [HarmonyPatch(typeof(ScaleOnSongStart))]
     [HarmonyPatch("Update")]
     internal class ScaleOnSongStartPatch
@@ -111,6 +114,39 @@ namespace UNANIMATED.UI
                 return false;
             }
             else return true;
+        }
+    }
+
+
+
+    // Stencil mask update prefix
+    [HarmonyPatch(typeof(RhythmStencilMasks))]
+    [HarmonyPatch(nameof(RhythmStencilMasks.Update))]
+    internal class StencilMaskUpdatePrefix
+    {
+        static bool Prefix()
+        {
+            if (UNANIMATED.effectsEnabled)
+            {
+                FileStorage.options.backgroundDimAmount = UIController.backgroundDimAmount;
+            }
+            return true;
+        }
+    }
+
+
+
+    // Stencil mask update postfix
+    [HarmonyPatch(typeof(RhythmStencilMasks))]
+    [HarmonyPatch(nameof(RhythmStencilMasks.Update))]
+    internal class StencilMaskUpdatePostfix
+    {
+        static void Postfix()
+        {
+            if (UNANIMATED.effectsEnabled)
+            {
+                FileStorage.options.backgroundDimAmount = UIController.backgroundDimUserSetting;
+            }
         }
     }
 }

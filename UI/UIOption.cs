@@ -9,5 +9,6 @@ namespace UNANIMATED.UI
         SlideIn,
         SlideOut,
         Pulse,
+        BGDimming,
     }
 }

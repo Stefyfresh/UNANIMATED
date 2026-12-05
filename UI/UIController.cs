@@ -4,6 +4,7 @@ using System.Linq;
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
+using Effects;
 using Rhythm;
 using TMPro;
 using UnityEngine;
@@ -20,13 +21,18 @@ namespace UNANIMATED.UI
         public static Dictionary<SlideUIType, RhythmGameSlideOutUI> uiSlideElements = [];
         public static Dictionary<SlideUIType, List<ScaleOnSongStart>> uiScaleElements = [];
 
-
         public static ToggleFourByThree toggleFourByThree;
         public static Transform measureBarsParent;
+        public static Transform activeEffectsParent;
+
 
 
         // States
         public static bool forceLockedUI;
+        public static int backgroundDimUserSetting;
+        public static int backgroundDimAmount;
+        public static Tweener backgroundDimTweener;
+
 
         public static void Init(RhythmController controller)
         {
@@ -110,10 +116,19 @@ namespace UNANIMATED.UI
 
             // Judgements
             uiElementObjects.TryAdd(UIType.Judgements, [trans.GetComponentInChildren<BackgroundAccuracyDisplayboard>()?.gameObject]);
+
+            // Hit effects
+            activeEffectsParent = EffectsController.Instance._activeEffectsHolder;
+
+            // BG dim
+            backgroundDimUserSetting = FileStorage.options.backgroundDimAmount;
+            backgroundDimAmount = FileStorage.options.backgroundDimAmount;
         }
 
         public static void Reset()
         {
+            if (backgroundDimTweener != null && backgroundDimTweener.IsActive()) backgroundDimTweener.Kill();
+
             forceLockedUI = false;
             uiElementGraphics = [];
             uiElementObjects = [];
@@ -122,6 +137,10 @@ namespace UNANIMATED.UI
             uiScaleElements = [];
             toggleFourByThree = null;
             measureBarsParent = null;
+            FileStorage.options.backgroundDimAmount = backgroundDimUserSetting;
+            backgroundDimAmount = backgroundDimUserSetting;
+            backgroundDimTweener = null;
+            activeEffectsParent.transform.localScale = Vector3.one;
         }
 
         public static void ParseCommand(CommandEventInfo currentCommand)
@@ -141,8 +160,11 @@ namespace UNANIMATED.UI
             switch (type)
             {
                 case UIOption.Reset:
-                    Reset();
+                    forceLockedUI = false;
+                    SetUIState(UIType.All, time, true);
+                    SetUISlideState(SlideUIType.All, true);
                     break;
+
                 case UIOption.ForceLockedUI:
                     forceLockedUI = currentCommand.GetBoolParam(1, true);
                     break;
@@ -173,6 +195,19 @@ namespace UNANIMATED.UI
                         controller.song.oddBeat = mode == EvenOddMode.Both || mode == EvenOddMode.Odd;
                     }
                     break;
+
+                case UIOption.BGDimming:
+                    int dim = currentCommand.GetIntParam(1);
+
+                    if (backgroundDimTweener != null && backgroundDimTweener.IsActive()) backgroundDimTweener.Kill();
+
+                    if (dim == -1) backgroundDimAmount = backgroundDimUserSetting;
+                    else
+                    {
+                        if (time > 0) backgroundDimTweener = DOTween.To(() => backgroundDimAmount, (val) => backgroundDimAmount = val, dim, time).SetEase(Ease.OutQuad).SetAutoKill(true);
+                        else backgroundDimAmount = dim;
+                    }
+                    break;
             }
         }
 
@@ -198,6 +233,10 @@ namespace UNANIMATED.UI
                     if (uiType == UIType.FourByThreeBars)
                     {
                         toggleFourByThree.animator.Play(enabled ? "4x3TransitionIn" : "4x3TransitionOut", -1, 0.99f);
+                    }
+                    else if (uiType == UIType.HitEffects)
+                    {
+                        activeEffectsParent.transform.localScale = enabled ? Vector3.one : Vector3.zero;
                     }
                 }
             }

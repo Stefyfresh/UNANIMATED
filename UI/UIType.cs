@@ -21,6 +21,7 @@ namespace UNANIMATED.UI
         Reticle = 4096,
         Notes = 8192,
         Judgements = 16384,
-        All = 32767,
+        HitEffects = 32768,
+        All = 65535,
     }
 }
