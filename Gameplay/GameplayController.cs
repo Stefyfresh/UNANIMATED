@@ -1,4 +1,5 @@
 using Rhythm;
+using UnityEngine;
 
 namespace UNANIMATED.Gameplay
 {
@@ -7,12 +8,29 @@ namespace UNANIMATED.Gameplay
         public static bool screenShakeOverride;
         public static bool screenRotOverride;
         public static bool screenZoomOverride;
+        public static float screenShakeIntensity;
+        public static float screenRotIntensity;
+        public static float screenZoomIntensity;
+        public static float noteDebrisDuration;
+        public static bool fadeOutDebris;
+        // public static SpawnDelayInfo spawnDelayOverride;
+
+        public static void Init()
+        {
+            Reset();
+        }
 
         public static void Reset()
         {
             screenShakeOverride = false;
             screenRotOverride = false;
             screenZoomOverride = false;
+            screenShakeIntensity = 1;
+            screenRotIntensity = 1;
+            screenZoomIntensity = 1;
+            fadeOutDebris = false;
+            noteDebrisDuration = FileStorage.options.isClearEnemyDebris ? 0 : 1;
+            // spawnDelayOverride = null;
         }
 
         public static void ParseCommand(CommandEventInfo currentCommand)
@@ -40,6 +58,22 @@ namespace UNANIMATED.Gameplay
                 case GameplayOption.ScreenZoom:
                     screenZoomOverride = enabled;
                     break;
+                case GameplayOption.ScreenShakeIntensity:
+                    screenShakeIntensity = currentCommand.GetFloatParam(1);
+                    break;
+                case GameplayOption.ScreenRotIntensity:
+                    screenRotIntensity = currentCommand.GetFloatParam(1);
+                    break;
+                case GameplayOption.ScreenZoomIntensity:
+                    screenZoomIntensity = currentCommand.GetFloatParam(1);
+                    break;
+                case GameplayOption.NoteDebris:
+                    fadeOutDebris = enabled;
+                    noteDebrisDuration = Mathf.Max(0, currentCommand.GetFloatParam(2));
+                    break;
+                    // case GameplayOption.SpawnDelay:
+                    //     // spawnDelayOverride = new SpawnDelayInfo(false, currentCommand.GetFloatParam(1));
+                    //     break;
 
                     // case GameplayOption.PlayFieldRot:
                     //     break;
@@ -68,5 +102,12 @@ namespace UNANIMATED.Gameplay
                     //     break;
             }
         }
+
+
+        // public class SpawnDelayInfo(bool ratio, float value)
+        // {
+        //     public bool ratio = ratio;
+        //     public float value = value;
+        // }
     }
 }

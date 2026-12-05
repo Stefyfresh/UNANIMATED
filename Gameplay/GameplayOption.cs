@@ -6,6 +6,11 @@ namespace UNANIMATED.Gameplay
         ScreenShake,
         ScreenRot,
         ScreenZoom,
-        PlayFieldRot,
+        ScreenShakeIntensity,
+        ScreenRotIntensity,
+        ScreenZoomIntensity,
+        NoteDebris,
+        // PlayFieldRot,
+        // SpawnDelay,
     }
 }
