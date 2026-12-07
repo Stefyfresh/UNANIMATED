@@ -85,13 +85,13 @@ namespace UNANIMATED.Character
         public static void Reset()
         {
             bgTweeners.Values.ToList().ForEach(tweener => tweener.Kill());
+            bgTweeners.Clear();
             primaryTweener.Kill();
 
             customPrimaryCharacter = FileStorage.beatmapOptions.primaryCharacter;
             customSecondaryCharacter = FileStorage.beatmapOptions.primaryCharacter;
             primaryCharacterColour = Color.white;
             bgCharacterColours = [];
-            bgTweeners = [];
             primaryTweener = null;
             disableAssist = false;
             spawner = null;

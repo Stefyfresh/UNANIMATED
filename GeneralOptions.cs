@@ -9,6 +9,7 @@ namespace UNANIMATED
         LegacyCameraUnits,
         DisableCountdown,
         CustomCountdown,
+        DisableMouseMovement,
 
         // Not implemented yet
         SingleCameraNotesAreInstant

@@ -10,6 +10,7 @@ namespace UNANIMATED.Gameplay
         ScreenRotIntensity,
         ScreenZoomIntensity,
         NoteDebris,
+        NoteColours,
         // PlayFieldRot,
         // SpawnDelay,
     }

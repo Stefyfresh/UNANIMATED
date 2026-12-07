@@ -13,6 +13,7 @@ namespace UNANIMATED
         StageScene,
         Countdown,
         BackgroundVideo,
+        Game,
 
 
         // !DO NOT USE THESE NAMES

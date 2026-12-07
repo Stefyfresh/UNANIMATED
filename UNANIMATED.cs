@@ -23,6 +23,7 @@ using UNANIMATED.StageScene;
 using UNANIMATED.Visuals;
 using BepInEx.Configuration;
 using UNANIMATED.Countdown;
+using UNANIMATED.Game;
 
 
 namespace UNANIMATED
@@ -33,7 +34,7 @@ namespace UNANIMATED
     {
         public const string PLUGIN_GUID = "com.stefyfresh.UNANIMATED";
         public const string PLUGIN_NAME = "Stefyfresh's UNANIMATED";
-        public const string PLUGIN_VERSION = "0.1.30";
+        public const string PLUGIN_VERSION = "0.1.31";
         internal static new ManualLogSource Logger;
 
 
@@ -191,14 +192,17 @@ namespace UNANIMATED
                                     UNANIMATED.Logger.LogInfo("Enabled displaying of the background video.");
                                     UNANIMATED.videoEnabled = true;
                                     break;
+
                                 case GeneralOptions.LegacyCameraUnits:
                                     UNANIMATED.Logger.LogInfo("Using legacy camera units.");
                                     CameraController.legacyCameraUnit = true;
                                     break;
+
                                 case GeneralOptions.DisableCountdown:
                                     UNANIMATED.Logger.LogInfo("Countdown disabled.");
                                     CountdownController.disableCountdown = true;
                                     break;
+
                                 case GeneralOptions.CustomCountdown:
                                     if (!CountdownController.disableCountdown)
                                     {
@@ -207,9 +211,16 @@ namespace UNANIMATED
                                     }
                                     break;
 
-                                case GeneralOptions.SingleCameraNotesAreInstant:
-                                    UNANIMATED.Logger.LogInfo("Using single camera notes are instant.");
+                                case GeneralOptions.DisableMouseMovement:
+                                    UNANIMATED.Logger.LogInfo("Mouse movement disabled.");
+                                    GameplayController.disableMouseMovement = true;
                                     break;
+
+                                    // Not implemented yet
+
+                                    // case GeneralOptions.SingleCameraNotesAreInstant:
+                                    //     UNANIMATED.Logger.LogInfo("Using single camera notes are instant.");
+                                    //     break;
                             }
                         }
 
@@ -251,22 +262,26 @@ namespace UNANIMATED
     {
         static void Postfix()
         {
-            // Reset variables
-            UNANIMATED.videoEnabled = false;
-            UNANIMATED.effectsEnabled = false;
-            UNANIMATED.events = [];
-            UNANIMATED.beatmapEvents = [];
+            if (UNANIMATED.effectsEnabled)
+            {
+                // Reset variables
+                UNANIMATED.videoEnabled = false;
+                UNANIMATED.effectsEnabled = false;
+                UNANIMATED.events = [];
+                UNANIMATED.beatmapEvents = [];
 
-            // Reset control classes
-            CameraController.Reset();
-            Character.CharacterController.Reset();
-            GameplayController.Reset();
-            SceneController.Reset();
-            UIController.Reset();
-            VisualController.Reset();
-            NOISZStageController.Reset();
-            CountdownController.Reset();
-            VideoPlaybackController.Reset();
+                // Reset control classes
+                CameraController.Reset();
+                Character.CharacterController.Reset();
+                GameplayController.Reset();
+                SceneController.Reset();
+                UIController.Reset();
+                VisualController.Reset();
+                NOISZStageController.Reset();
+                CountdownController.Reset();
+                VideoPlaybackController.Reset();
+                GameController.Reset();
+            }
         }
     }
 
@@ -309,47 +324,47 @@ namespace UNANIMATED
                     // dequeue command and perform logic
                     pastCommandEvent = UNANIMATED.events.Dequeue();
 
-                    // Ignore invalid commands
                     ControlCommand commandType = currentCommandEvent.Command;
-                    if (commandType == ControlCommand.None || commandType == ControlCommand.Enable || commandType == ControlCommand.UNANIMATED) continue;
 
+                    switch (commandType)
+                    {
+                        // Ignore invalid commands
+                        case ControlCommand.None:
+                        case ControlCommand.Enable:
+                        case ControlCommand.UNANIMATED:
+                            continue;
 
-                    // Camera control command
-                    if (commandType == ControlCommand.Camera)
-                    {
-                        CameraController.ParseCommand(currentCommandEvent);
-                    }
-                    else if (commandType == ControlCommand.Character)
-                    {
-                        Character.CharacterController.ParseCommand(currentCommandEvent);
-                    }
-                    else if (commandType == ControlCommand.Gameplay)
-                    {
-                        GameplayController.ParseCommand(currentCommandEvent);
-                    }
-                    else if (commandType == ControlCommand.UI)
-                    {
-                        UIController.ParseCommand(currentCommandEvent);
-                    }
-                    else if (commandType == ControlCommand.StageScene)
-                    {
-                        SceneController.SwitchSceneCommand(currentCommandEvent);
-                    }
-                    else if (commandType == ControlCommand.Visuals)
-                    {
-                        VisualController.ParseCommand(currentCommandEvent);
-                    }
-                    else if (commandType == ControlCommand.Countdown)
-                    {
-                        CountdownController.ParseCommand(currentCommandEvent);
-                    }
-                    else if (commandType == ControlCommand.BackgroundVideo)
-                    {
-                        VideoPlaybackController.ParseCommand(currentCommandEvent);
-                    }
-                    else
-                    {
-                        UNANIMATED.Logger.LogInfo($"Parsed unsupported command at {currentCommandEvent.startTime} ms: {commandType} | {currentCommandEvent.ParamString}");
+                        // Send command to correct parser
+                        case ControlCommand.Camera:
+                            CameraController.ParseCommand(currentCommandEvent);
+                            break;
+                        case ControlCommand.Character:
+                            Character.CharacterController.ParseCommand(currentCommandEvent);
+                            break;
+                        case ControlCommand.Gameplay:
+                            GameplayController.ParseCommand(currentCommandEvent);
+                            break;
+                        case ControlCommand.UI:
+                            UIController.ParseCommand(currentCommandEvent);
+                            break;
+                        case ControlCommand.StageScene:
+                            SceneController.SwitchSceneCommand(currentCommandEvent);
+                            break;
+                        case ControlCommand.Visuals:
+                            VisualController.ParseCommand(currentCommandEvent);
+                            break;
+                        case ControlCommand.Countdown:
+                            CountdownController.ParseCommand(currentCommandEvent);
+                            break;
+                        case ControlCommand.BackgroundVideo:
+                            VideoPlaybackController.ParseCommand(currentCommandEvent);
+                            break;
+                        case ControlCommand.Game:
+                            GameController.ParseCommand(currentCommandEvent);
+                            break;
+                        default:
+                            UNANIMATED.Logger.LogInfo($"Parsed unsupported command at {currentCommandEvent.startTime} ms: {commandType} | {currentCommandEvent.ParamString}");
+                            break;
                     }
                 }
                 catch (Exception ex)
