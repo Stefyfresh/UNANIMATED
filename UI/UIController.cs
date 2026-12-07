@@ -24,14 +24,16 @@ namespace UNANIMATED.UI
         public static ToggleFourByThree toggleFourByThree;
         public static Transform measureBarsParent;
         public static Transform activeEffectsParent;
-
+        public static Transform controllerNoteGroup;
 
 
         // States
         public static bool forceLockedUI;
+        public static bool hideNotes;
         public static int backgroundDimUserSetting;
         public static int backgroundDimAmount;
         public static Tweener backgroundDimTweener;
+        public static bool forcedMeasureBarsOn;
 
 
         public static void Init(RhythmController controller)
@@ -89,12 +91,18 @@ namespace UNANIMATED.UI
             measureBarsParentObject.transform.SetParent(controller.transform, false);
             measureBarsParent = measureBarsParentObject.transform;
             uiElementObjects.TryAdd(UIType.MeasureBars, [measureBarsParentObject]);
+            if (!FileStorage.options.isMeasureBarsOn)
+            {
+                forcedMeasureBarsOn = FileStorage.options.isMeasureBarsOn = true;
+                measureBarsParentObject.SetActive(false);
+            }
 
             // Speed lines
             uiElementGraphics.TryAdd(UIType.SpeedLines, [trans.Find("RhythmUI/DrawMaskCanvas?/BackgroundSpeedLines")?.GetComponent<Image>()]);
 
             // Reticle
-            uiElementObjects.TryAdd(UIType.Reticle, [trans.GetComponentInChildren<ToggleReticle>()?.gameObject]);
+            // uiElementObjects.TryAdd(UIType.Reticle, [trans.GetComponentInChildren<ToggleReticle>()?.gameObject]);
+            uiElementRenderers.TryAdd(UIType.Reticle, [trans.GetComponentInChildren<ToggleReticle>()?.GetComponent<SpriteRenderer>()]);
 
             // Slide UI
             RhythmGameSlideOutUI[] slideElements = trans.GetComponentsInChildren<RhythmGameSlideOutUI>();
@@ -112,7 +120,7 @@ namespace UNANIMATED.UI
             uiElementObjects.TryAdd(UIType.UpNextIndicators, [controller.upNextIndicatorLeft.gameObject, controller.upNextIndicatorRight.gameObject]);
 
             // Notes
-            uiElementObjects.TryAdd(UIType.Notes, [controller.noteGroup]);
+            controllerNoteGroup = controller.noteGroup.transform;
 
             // Judgements
             uiElementObjects.TryAdd(UIType.Judgements, [trans.GetComponentInChildren<BackgroundAccuracyDisplayboard>()?.gameObject]);
@@ -128,8 +136,11 @@ namespace UNANIMATED.UI
         public static void Reset()
         {
             if (backgroundDimTweener != null && backgroundDimTweener.IsActive()) backgroundDimTweener.Kill();
+            if (forcedMeasureBarsOn) FileStorage.options.isMeasureBarsOn = false;
 
             forceLockedUI = false;
+            hideNotes = false;
+            forcedMeasureBarsOn = false;
             uiElementGraphics = [];
             uiElementObjects = [];
             uiElementRenderers = [];
@@ -137,8 +148,8 @@ namespace UNANIMATED.UI
             uiScaleElements = [];
             toggleFourByThree = null;
             measureBarsParent = null;
-            FileStorage.options.backgroundDimAmount = backgroundDimUserSetting;
             backgroundDimAmount = backgroundDimUserSetting;
+            FileStorage.options.backgroundDimAmount = backgroundDimUserSetting;
             backgroundDimTweener = null;
             activeEffectsParent.transform.localScale = Vector3.one;
         }
@@ -161,8 +172,14 @@ namespace UNANIMATED.UI
             {
                 case UIOption.Reset:
                     forceLockedUI = false;
-                    SetUIState(UIType.All, time, true);
-                    SetUISlideState(SlideUIType.All, true);
+
+                    UIType disabledUI = UIType.FourByThreeBars;
+                    if (!FileStorage.options.isReticleOn) disabledUI |= UIType.Reticle;
+                    if (!FileStorage.options.isMeasureBarsOn) disabledUI |= UIType.MeasureBars;
+                    if (!FileStorage.options.isBGBarsOn) disabledUI |= UIType.BlackBGBars;
+
+                    SetUIState(disabledUI, time, false);
+                    SetUIState(~disabledUI, time, true);
                     break;
 
                 case UIOption.ForceLockedUI:
@@ -237,6 +254,10 @@ namespace UNANIMATED.UI
                     else if (uiType == UIType.HitEffects)
                     {
                         activeEffectsParent.transform.localScale = enabled ? Vector3.one : Vector3.zero;
+                    }
+                    else if (uiType == UIType.Notes)
+                    {
+                        hideNotes = !enabled;
                     }
                 }
             }

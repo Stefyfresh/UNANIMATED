@@ -1,3 +1,4 @@
+using System.Linq;
 using HarmonyLib;
 using Rhythm;
 using UNANIMATED.CameraControl;
@@ -12,22 +13,30 @@ namespace UNANIMATED.UI
     {
         static void Postfix(ref RhythmCanvasCamFollower __instance)
         {
-            if (UNANIMATED.effectsEnabled && UIController.forceLockedUI)
+            if (UNANIMATED.effectsEnabled)
             {
-                if (__instance.name != "DelayFollowCanvas(bg)")
+                if (UIController.forceLockedUI)
                 {
-                    __instance.transform.localPosition = __instance.offset ? (__instance.goToTarget - __instance._firstCameraPos) : __instance.goToTarget;
-                    if (__instance.name == "UiParentCanvas" && __instance.transform.childCount > 0)
+                    if (__instance.name != "DelayFollowCanvas(bg)")
                     {
-                        Transform child = __instance.transform.GetChild(0);
-                        child.localRotation = RhythmCamera.instance.gameObject.transform.localRotation;
-                        // child.position = RhythmCamera.instance.transform.position;
+                        __instance.transform.localPosition = __instance.offset ? (__instance.goToTarget - __instance._firstCameraPos) : __instance.goToTarget;
 
-                        // tan(theta) / tan(30)
-                        float multiplier = Mathf.Tan(CameraController.cameraFOV / 2 * Mathf.Deg2Rad) / 0.57735f;
-                        // __instance.transform.localScale = new Vector3(multiplier, multiplier, 1) * UIController.Defaults.canvasCamFollowerScale;
-                        __instance.transform.GetChild(0).localScale = new Vector3(multiplier, multiplier, 1);
+                        if (__instance.name == "UiParentCanvas" && __instance.transform.childCount > 0)
+                        {
+                            Transform child = __instance.transform.GetChild(0);
+                            child.localRotation = RhythmCamera.instance.gameObject.transform.localRotation;
+                            // child.position = RhythmCamera.instance.transform.position;
+
+                            // tan(theta) / tan(30)
+                            float multiplier = Mathf.Tan(CameraController.cameraFOV / 2 * Mathf.Deg2Rad) / 0.57735f;
+                            // __instance.transform.localScale = new Vector3(multiplier, multiplier, 1) * UIController.Defaults.canvasCamFollowerScale;
+                            child.localScale = new Vector3(multiplier, multiplier, 1);
+                        }
                     }
+                }
+                else if (__instance.name == "UiParentCanvas" && __instance.transform.childCount > 0)
+                {
+                    __instance.transform.GetChild(0).localScale = Vector3.one;
                 }
             }
         }
@@ -136,17 +145,35 @@ namespace UNANIMATED.UI
 
 
 
-    // Stencil mask update postfix
-    [HarmonyPatch(typeof(RhythmStencilMasks))]
-    [HarmonyPatch(nameof(RhythmStencilMasks.Update))]
-    internal class StencilMaskUpdatePostfix
+    // Note hiding patch
+    [HarmonyPatch(typeof(RhythmController))]
+    [HarmonyPatch(nameof(RhythmController.FixedUpdate))]
+    internal class BaseNoteUpdateBeginPatch
     {
-        static void Postfix()
+        static bool Prefix(ref RhythmController __instance)
         {
-            if (UNANIMATED.effectsEnabled)
+            if (UNANIMATED.effectsEnabled && __instance != null && __instance.activeNotes != null)
             {
-                FileStorage.options.backgroundDimAmount = UIController.backgroundDimUserSetting;
+                BaseNote[] notes = __instance.activeNotes;
+                for (int i = 0; i < notes.Length; i++)
+                {
+                    BaseNote note = notes[i];
+
+                    // Set state to shown if it is not valid
+                    if (note.currentStep != 1 && note.currentStep != 2) note.currentStep = 1;
+
+                    // Hide or show notes if required
+                    if ((note.currentStep == 1 && UIController.hideNotes) || (note.currentStep == 2 && !UIController.hideNotes))
+                    {
+                        note.GetComponentsInChildren<SpriteRenderer>().ToList().ForEach(renderer => renderer.enabled = !UIController.hideNotes);
+                        TrailRenderer trail = note.GetComponentInChildren<TrailRenderer>();
+                        if (trail) trail.enabled = false;
+
+                        note.currentStep = UIController.hideNotes ? 2 : 1;
+                    }
+                }
             }
+            return true;
         }
     }
 }
