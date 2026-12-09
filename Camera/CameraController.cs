@@ -1,6 +1,7 @@
 using System.Linq;
 using DG.Tweening;
 using Rhythm;
+using UNANIMATED.Utils;
 using UnityEngine;
 
 namespace UNANIMATED.CameraControl
@@ -15,13 +16,14 @@ namespace UNANIMATED.CameraControl
         public static float cameraEaseTime = CameraDefaults.cameraEaseTime;
         public static float? cameraEaseTimeOverride;
         public static float? cameraRotEaseTimeOverride;
-        public static Ease cameraEaseMode = Ease.OutQuint;
+        public static EaseMode cameraEaseMode = CameraDefaults.cameraEaseMode;
         public static float cameraFOV = CameraDefaults.cameraFOV;
         public static float cameraFOVTarget = CameraDefaults.cameraFOV;
         public static float cameraFOVTime;
         public static float fovSpeed;
         public static Tweener cameraPosTweener;
         public static Tweener cameraRotTweener;
+        public static BezierEase bezierEase;
 
         // States
         public static bool requestingCameraPosChange;
@@ -30,9 +32,9 @@ namespace UNANIMATED.CameraControl
         public static bool legacyCameraUnit;
 
 
-        public static float CameraEaseTime { get { return cameraEaseTimeOverride != null ? cameraEaseTimeOverride.Value : cameraEaseTime; } }
+        public static float CameraEaseTime => cameraEaseTimeOverride != null ? cameraEaseTimeOverride.Value : cameraEaseTime;
+        public static float CameraRotEaseTime => cameraRotEaseTimeOverride != null ? cameraRotEaseTimeOverride.Value : cameraEaseTime;
 
-        public static float CameraRotEaseTime { get { return cameraRotEaseTimeOverride != null ? cameraRotEaseTimeOverride.Value : cameraEaseTime; } }
 
         public static void Reset()
         {
@@ -42,6 +44,8 @@ namespace UNANIMATED.CameraControl
             cameraFOVTarget = CameraDefaults.cameraFOV;
             cameraEaseMode = CameraDefaults.cameraEaseMode;
             cameraEaseTimeOverride = null;
+            bezierEase = null;
+            cameraRotEaseTimeOverride = null;
             requestingCameraPosChange = false;
             requestingCameraRotChange = false;
             legacyCameraUnit = false;
@@ -65,9 +69,6 @@ namespace UNANIMATED.CameraControl
 
 
             // Command logic
-            // if (additionalOptions != CameraAdditionalOptions.Normal)
-
-
             switch (type)
             {
                 case CameraOverride.CameraTarget:
@@ -131,7 +132,9 @@ namespace UNANIMATED.CameraControl
                     break;
 
                 case CameraOverride.EaseMode:
-                    cameraEaseMode = currentCommand.GetEnumParamForced<Ease>(1);
+                    cameraEaseMode = currentCommand.GetEnumParam<EaseMode>(1);
+
+                    if (cameraEaseMode == EaseMode.CubicBezier) bezierEase = new BezierEase(currentCommand.GetFloatParam(2), currentCommand.GetFloatParam(3), currentCommand.GetFloatParam(4), currentCommand.GetFloatParam(5));
                     break;
 
                 // TODO: fix these
@@ -202,7 +205,6 @@ namespace UNANIMATED.CameraControl
                                     RhythmCameraHelpers.FOVOffset(secondData, time, reverse);
                                     break;
                             }
-
                         }
                         else
                         {
@@ -274,16 +276,23 @@ namespace UNANIMATED.CameraControl
                     requestingCameraPosChange = false;
                     KillTween();
 
+                    // Get ease time
+                    float easeTime = CameraEaseTime;
+                    if (cameraEaseMode == EaseMode.BaseGame) easeTime *= CameraDefaults.cameraEaseTimeMultiplier;
+
                     // Custom easing and time
-                    cameraPosTweener = DOTween.To(() => instance.originalPosition,
-                        delegate (Vector3 x)
-                        {
-                            instance.originalPosition = x;
-                            // UNANIMATED.Logger.LogInfo($"X: {x} | new position: {instance.originalPosition}");
-                        },
+                    cameraPosTweener = DOTween.To(
+                        () => instance.originalPosition,
+                        x => instance.originalPosition = x,
                         instance.cameraPositionTarget,
-                        CameraEaseTime
-                    ).SetEase(cameraEaseMode).SetAutoKill(true);
+                        easeTime
+                    );
+
+                    if (cameraEaseMode == EaseMode.BaseGame) cameraPosTweener.SetEase(BaseGameEase);
+                    else if (cameraEaseMode == EaseMode.CubicBezier) cameraPosTweener.SetEase(bezierEase.DOTweenEase);
+                    else cameraPosTweener.SetEase((Ease)cameraEaseMode);
+
+                    cameraPosTweener.SetAutoKill(true);
                     cameraEaseTimeOverride = null;
                 }
 
@@ -292,15 +301,23 @@ namespace UNANIMATED.CameraControl
                     requestingCameraRotChange = false;
                     KillRotTween();
 
+                    // Get ease time
+                    float easeTime = CameraRotEaseTime;
+                    if (cameraEaseMode == EaseMode.BaseGame) easeTime *= CameraDefaults.cameraEaseTimeMultiplier;
+
                     // Custom easing and time
-                    cameraRotTweener = DOTween.To(() => instance.offsetRotation,
-                        delegate (Vector3 x)
-                        {
-                            instance.offsetRotation = x;
-                        },
+                    cameraRotTweener = DOTween.To(
+                        () => instance.offsetRotation,
+                        x => instance.offsetRotation = x,
                         RhythmCameraHelpers.rotationTarget,
-                        CameraRotEaseTime
-                    ).SetEase(cameraEaseMode).SetAutoKill(true);
+                        easeTime
+                    );
+
+                    if (cameraEaseMode == EaseMode.BaseGame) cameraRotTweener.SetEase(BaseGameEase);
+                    else if (cameraEaseMode == EaseMode.CubicBezier) cameraRotTweener.SetEase(bezierEase.DOTweenEase);
+                    else cameraRotTweener.SetEase((Ease)cameraEaseMode);
+
+                    cameraPosTweener.SetAutoKill(true);
                     cameraRotEaseTimeOverride = null;
                 }
             }
@@ -315,14 +332,9 @@ namespace UNANIMATED.CameraControl
             }
 
             // FOV
-            if (instance.camera.m_Lens.Aspect < 1.7)
-            {
-                instance.camera.m_Lens.FieldOfView = UnityEngine.Camera.HorizontalToVerticalFieldOfView(UnityEngine.Camera.VerticalToHorizontalFieldOfView(cameraFOV, 1.778f), instance.camera.m_Lens.Aspect);
-            }
-            else
-            {
-                instance.camera.m_Lens.FieldOfView = cameraFOV;
-            }
+            if (instance.camera.m_Lens.Aspect < 1.7) instance.camera.m_Lens.FieldOfView = Camera.HorizontalToVerticalFieldOfView(Camera.VerticalToHorizontalFieldOfView(cameraFOV, 1.778f), instance.camera.m_Lens.Aspect);
+            else instance.camera.m_Lens.FieldOfView = cameraFOV;
+
             instance.prevAspect = instance.camera.m_Lens.Aspect;
             cameraFOV = Mathf.SmoothDamp(cameraFOV, cameraFOVTarget, ref fovSpeed, cameraFOVTime);
 
@@ -373,12 +385,22 @@ namespace UNANIMATED.CameraControl
         }
 
 
+        private static float BaseGameEase(float time, float duration, float overshootOrAmplitude, float period)
+        {
+            float t = time / duration;
+            return Mathf.Clamp01(1 - CameraDefaults.cameraEaseCoefficient * Mathf.Exp(CameraDefaults.cameraEaseExponent * t));
+        }
+
+
         public static class CameraDefaults
         {
-            public static readonly Ease cameraEaseMode = Ease.OutQuint;
+            public static readonly EaseMode cameraEaseMode = EaseMode.OutQuint;
             public static readonly float cameraEaseTime = 0.7f;
             public static readonly float cameraFOV = 60f;
             public static readonly float cameraReticleScale = 0.02288267f;
+            public static readonly float cameraEaseCoefficient = 1.009699f;
+            public static readonly float cameraEaseExponent = -11.49244f;
+            public static readonly float cameraEaseTimeMultiplier = 2f / cameraEaseTime;
         }
     }
 }

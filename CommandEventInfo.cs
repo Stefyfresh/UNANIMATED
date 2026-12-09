@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using UnityEngine;
 
 namespace UNANIMATED
 {
@@ -11,7 +12,8 @@ namespace UNANIMATED
             return check.eventParams != null && Enum.TryParse(check.eventType, out ControlCommand command) && command == ControlCommand.UNANIMATED && Enum.TryParse(check.eventParams.ElementAtOrDefault(0), out GeneralOptions option) && option == GeneralOptions.Enable;
         }
 
-        private string[] paramArray;
+        private readonly string[] paramArray;
+        private readonly ControlCommand command;
         public CommandEventInfo(Rhythm.EventInfo info)
         {
             eventType = info.eventType;
@@ -22,6 +24,7 @@ namespace UNANIMATED
             eventParams ??= [];
 
             paramArray = HasEndTime ? eventParams[1].Split(':') : eventParams[0].Split(':');
+            command = Enum.TryParse(eventType, out ControlCommand commandType) ? commandType : ControlCommand.None;
         }
 
 
@@ -44,7 +47,7 @@ namespace UNANIMATED
 
         public int Time => startTime;
 
-        public ControlCommand Command => Enum.TryParse(eventType, out ControlCommand commandType) ? commandType : ControlCommand.None;
+        public ControlCommand Command => command;
 
         public string GetStringParam(int index)
         {
@@ -104,6 +107,11 @@ namespace UNANIMATED
         public float[] GetFloatArrayParam(int index)
         {
             return [.. GetStringParam(index).Split(['|', ';'], StringSplitOptions.RemoveEmptyEntries).Select((str) => float.TryParse(str, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed) ? parsed : 0)];
+        }
+
+        public Vector3 GetVector3Param(int startIndex)
+        {
+            return new Vector3(GetFloatParam(startIndex), GetFloatParam(startIndex + 1), GetFloatParam(startIndex + 2));
         }
 
         public bool CommandsEqual(CommandEventInfo compare)
