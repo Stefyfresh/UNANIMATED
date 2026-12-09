@@ -4,6 +4,7 @@ using System.Linq;
 using Arcade.Unlockables;
 using DG.Tweening;
 using Rhythm;
+using UNANIMATED.Utils;
 using UnityEngine;
 
 namespace UNANIMATED.Character
@@ -106,7 +107,7 @@ namespace UNANIMATED.Character
             float time = currentCommand.Duration / 1000f;
 
             // Logging
-            UNANIMATED.Logger.LogInfo($"Parsed Character command at {currentCommand.Time} ms: {type} | params {string.Join(", ", currentCommand.Parameters)} | length {currentCommand.Duration:0} ms");
+            UNANIMATED.Logger.LogInfo($"Parsed character command at {currentCommand.Time} ms: {type} | params {currentCommand.ParamString} | length {currentCommand.Duration:0} ms");
 
 
             switch (type)
@@ -168,7 +169,7 @@ namespace UNANIMATED.Character
             }
             else
             {
-                UNANIMATED.Logger.LogWarning($"[Character] Could not set assist character \"{customPrimaryCharacter}\" as it does not exist!");
+                UNANIMATED.Logger.LogWarning($"Could not set assist character \"{customPrimaryCharacter}\" as it does not exist!");
             }
         }
 
@@ -194,7 +195,7 @@ namespace UNANIMATED.Character
             }
             else
             {
-                UNANIMATED.Logger.LogWarning($"[Character] Could not set assist character \"{customSecondaryCharacter}\" as it does not exist!");
+                UNANIMATED.Logger.LogWarning($"Could not set assist character \"{customSecondaryCharacter}\" as it does not exist!");
             }
         }
 
@@ -202,11 +203,11 @@ namespace UNANIMATED.Character
 
         public static void ReplaceBackgroundCharacters()
         {
-            Utils.DestroyChildren(spawner.BGCharL);
-            Utils.DestroyChildren(spawner.BGCharM);
-            Utils.DestroyChildren(spawner.BGCharML);
-            Utils.DestroyChildren(spawner.BGCharMR);
-            Utils.DestroyChildren(spawner.BGCharR);
+            spawner.BGCharL.DestroyChildren();
+            spawner.BGCharM.DestroyChildren();
+            spawner.BGCharML.DestroyChildren();
+            spawner.BGCharMR.DestroyChildren();
+            spawner.BGCharR.DestroyChildren();
 
             spawner.InstantiateBG(customPrimaryCharacter, customSecondaryCharacter);
         }

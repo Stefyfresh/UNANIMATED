@@ -87,6 +87,7 @@ namespace UNANIMATED.Countdown
                 else countdownBeatLength = time;
                 requestingCountdown = true;
                 playedTick = false;
+                requestingText = false;
             }
             else if (type == CountdownOption.Text)
             {

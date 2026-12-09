@@ -151,7 +151,7 @@ namespace UNANIMATED.StageScene
     {
         static bool Prefix(ref RhythmStencilMasks __instance)
         {
-            if (UNANIMATED.effectsEnabled && SceneController.preloadingScenes) __instance._hasRhythmController = false;
+            if (UNANIMATED.effectsEnabled && SceneController.preloadingScenes && __instance.gameObject.scene != SceneController.primaryScene) __instance._hasRhythmController = false;
             return true;
         }
     }

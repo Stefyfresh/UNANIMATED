@@ -1,10 +1,10 @@
 using UnityEngine;
 
-namespace UNANIMATED
+namespace UNANIMATED.Utils
 {
-    public static class Utils
+    public static class TransformUtils
     {
-        public static void DestroyChildren(Transform transform)
+        public static void DestroyChildren(this Transform transform)
         {
             while (transform.childCount > 0)
             {

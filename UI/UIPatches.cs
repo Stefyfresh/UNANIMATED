@@ -154,11 +154,8 @@ namespace UNANIMATED.UI
         {
             if (UNANIMATED.effectsEnabled && __instance != null && __instance.activeNotes != null)
             {
-                BaseNote[] notes = __instance.activeNotes;
-                for (int i = 0; i < notes.Length; i++)
+                foreach (BaseNote note in __instance.activeNotes.Where(note => note != null))
                 {
-                    BaseNote note = notes[i];
-
                     // Set state to shown if it is not valid
                     if (note.currentStep != 1 && note.currentStep != 2) note.currentStep = 1;
 
