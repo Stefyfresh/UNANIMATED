@@ -34,7 +34,7 @@ namespace UNANIMATED
     {
         public const string PLUGIN_GUID = "com.stefyfresh.UNANIMATED";
         public const string PLUGIN_NAME = "Stefyfresh's UNANIMATED";
-        public const string PLUGIN_VERSION = "0.1.31";
+        public const string PLUGIN_VERSION = "0.1.32";
         internal static new ManualLogSource Logger;
 
 
@@ -162,13 +162,11 @@ namespace UNANIMATED
             try
             {
                 // Parse events
-                UNANIMATED.events = new Queue<CommandEventInfo>(
-                    __instance.beatmap.events
+                UNANIMATED.beatmapEvents = __instance.beatmap.events
                     .Where(e => Enum.TryParse<ControlCommand>(e.eventType, out _) && !int.TryParse(e.eventType, out _))
-                    .Select(e => new CommandEventInfo(e)));
+                    .Select(e => new CommandEventInfo(e)).ToList();
 
-                UNANIMATED.beatmapEvents = UNANIMATED.events.ToList();
-
+                UNANIMATED.events = new Queue<CommandEventInfo>(UNANIMATED.beatmapEvents.Where(e => e.Command != ControlCommand.UNANIMATED));
 
                 // Enable effects if custom chart and enable command is present
                 if (JeffBezosController.rhythmProgression is ArcadeProgression arcadeProgression && arcadeProgression.isCustomChart)
@@ -289,7 +287,7 @@ namespace UNANIMATED
 
     // *Global command parsing code loop
     [HarmonyPatch(typeof(RhythmController))]
-    [HarmonyPatch(nameof(RhythmController.UpdateCommands))]
+    [HarmonyPatch(nameof(RhythmController.UpdateCountdown))]
     internal class UpdateCommandsPatch
     {
         static void Postfix(ref RhythmController __instance)

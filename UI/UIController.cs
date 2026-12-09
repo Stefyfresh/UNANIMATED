@@ -25,6 +25,7 @@ namespace UNANIMATED.UI
         public static Transform measureBarsParent;
         public static Transform activeEffectsParent;
         public static Transform controllerNoteGroup;
+        public static Tweener backgroundDimTweener;
 
 
         // States
@@ -32,8 +33,12 @@ namespace UNANIMATED.UI
         public static bool hideNotes;
         public static int backgroundDimUserSetting;
         public static int backgroundDimAmount;
-        public static Tweener backgroundDimTweener;
         public static bool forcedMeasureBarsOn;
+        public static bool worldSpaceUILock;
+        public static Vector3 worldSpaceUIPosition;
+        public static Quaternion worldSpaceUIRotation;
+        public static Vector3 positionOffset;
+        public static Vector3 rotationOffset;
 
 
         public static void Init(RhythmController controller)
@@ -151,7 +156,12 @@ namespace UNANIMATED.UI
             backgroundDimAmount = backgroundDimUserSetting;
             FileStorage.options.backgroundDimAmount = backgroundDimUserSetting;
             backgroundDimTweener = null;
-            activeEffectsParent.transform.localScale = Vector3.one;
+            activeEffectsParent.localScale = Vector3.one;
+            worldSpaceUILock = false;
+            worldSpaceUIPosition = Vector3.zero;
+            worldSpaceUIRotation = Quaternion.identity;
+            positionOffset = Vector3.zero;
+            rotationOffset = Vector3.zero;
         }
 
         public static void ParseCommand(CommandEventInfo currentCommand)
@@ -225,6 +235,29 @@ namespace UNANIMATED.UI
                         else backgroundDimAmount = dim;
                     }
                     break;
+
+                case UIOption.Lock:
+                    UILockMode lockMode = currentCommand.GetEnumParam<UILockMode>(1);
+                    bool enabled = currentCommand.GetBoolParam(2, true);
+
+                    if (lockMode == UILockMode.ToCamera) forceLockedUI = enabled;
+                    else if (lockMode == UILockMode.ToRhythmGame)
+                    {
+                        worldSpaceUILock = enabled;
+                        worldSpaceUIPosition = RhythmCamera.instance.transform.localPosition;
+                        worldSpaceUIRotation = RhythmCamera.instance.transform.localRotation;
+                    }
+                    break;
+
+                case UIOption.PositionOffset:
+                    Vector3 pos = currentCommand.GetVector3Param(1);
+                    positionOffset = pos;
+                    break;
+
+                case UIOption.RotationOffset:
+                    Vector3 rot = currentCommand.GetVector3Param(1);
+                    rotationOffset = rot;
+                    break;
             }
         }
 
@@ -253,7 +286,7 @@ namespace UNANIMATED.UI
                     }
                     else if (uiType == UIType.HitEffects)
                     {
-                        activeEffectsParent.transform.localScale = enabled ? Vector3.one : Vector3.zero;
+                        activeEffectsParent.localScale = enabled ? Vector3.one : Vector3.zero;
                     }
                     else if (uiType == UIType.Notes)
                     {

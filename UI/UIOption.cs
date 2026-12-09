@@ -10,5 +10,8 @@ namespace UNANIMATED.UI
         SlideOut,
         Pulse,
         BGDimming,
+        Lock,
+        PositionOffset,
+        RotationOffset,
     }
 }

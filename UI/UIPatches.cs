@@ -15,7 +15,29 @@ namespace UNANIMATED.UI
         {
             if (UNANIMATED.effectsEnabled)
             {
-                if (UIController.forceLockedUI)
+                if (UIController.worldSpaceUILock)
+                {
+                    if (__instance.name != "DelayFollowCanvas(bg)")
+                    {
+                        // Calculate go to position and set it
+                        Vector3 goToTarget;
+                        if (__instance.offset && __instance._didSetFirstCamPos)
+                        {
+                            goToTarget = new Vector3((!__instance.constX) ? UIController.worldSpaceUIPosition.x : __instance._firstCameraPos.x, (!__instance.constY) ? UIController.worldSpaceUIPosition.y : __instance._firstCameraPos.y, (!__instance.constZ) ? UIController.worldSpaceUIPosition.z : __instance._firstCameraPos.z);
+                        }
+                        else goToTarget = new Vector3((!__instance.constX) ? UIController.worldSpaceUIPosition.x : __instance.initPosition.x, (!__instance.constY) ? UIController.worldSpaceUIPosition.y : __instance.initPosition.y, (!__instance.constZ) ? UIController.worldSpaceUIPosition.z : __instance.initPosition.z);
+
+                        __instance.transform.localPosition = __instance.offset ? (goToTarget - __instance._firstCameraPos) : goToTarget;
+
+                        // Set rotation
+                        if (__instance.name == "UiParentCanvas" && __instance.transform.childCount > 0)
+                        {
+                            Transform child = __instance.transform.GetChild(0);
+                            child.localRotation = UIController.worldSpaceUIRotation;
+                        }
+                    }
+                }
+                else if (UIController.forceLockedUI)
                 {
                     if (__instance.name != "DelayFollowCanvas(bg)")
                     {
@@ -24,7 +46,9 @@ namespace UNANIMATED.UI
                         if (__instance.name == "UiParentCanvas" && __instance.transform.childCount > 0)
                         {
                             Transform child = __instance.transform.GetChild(0);
-                            child.localRotation = RhythmCamera.instance.gameObject.transform.localRotation;
+                            child.localRotation = RhythmCamera.instance.transform.localRotation;
+                            child.localEulerAngles += UIController.rotationOffset;
+
                             // child.position = RhythmCamera.instance.transform.position;
 
                             // tan(theta) / tan(30)
@@ -37,6 +61,7 @@ namespace UNANIMATED.UI
                 else if (__instance.name == "UiParentCanvas" && __instance.transform.childCount > 0)
                 {
                     __instance.transform.GetChild(0).localScale = Vector3.one;
+                    __instance.transform.localEulerAngles = UIController.rotationOffset;
                 }
             }
         }
@@ -46,14 +71,17 @@ namespace UNANIMATED.UI
 
     // Patch original position getter for force lock UI
     [HarmonyPatch(typeof(RhythmCamera))]
-    [HarmonyPatch("GetOriginalPosition")]
+    [HarmonyPatch(nameof(RhythmCamera.GetOriginalPosition))]
     internal class SetTargetPointPatch
     {
         static bool Prefix(ref RhythmCamera __instance, ref Vector3 __result)
         {
-            if (UNANIMATED.effectsEnabled && UIController.forceLockedUI)
+            if (UNANIMATED.effectsEnabled)
             {
-                __result = __instance.transform.localPosition;
+                if (UIController.forceLockedUI) __result = __instance.transform.localPosition;
+                else __result = new Vector3(__instance.originalPosition.x, __instance.transform.localPosition.y - __instance.shakeOffset.y, __instance.originalPosition.z);
+
+                __result += UIController.positionOffset;
                 return false;
             }
             else return true;
