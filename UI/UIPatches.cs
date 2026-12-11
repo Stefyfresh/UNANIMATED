@@ -172,6 +172,21 @@ namespace UNANIMATED.UI
     }
 
 
+    // Stencil mask update postfix
+    [HarmonyPatch(typeof(RhythmStencilMasks))]
+    [HarmonyPatch(nameof(RhythmStencilMasks.Update))]
+    internal class StencilMaskUpdatePostfix
+    {
+        static void Postfix()
+        {
+            if (UNANIMATED.effectsEnabled)
+            {
+                FileStorage.options.backgroundDimAmount = UIController.backgroundDimUserSetting;
+            }
+        }
+    }
+
+
 
     // Note hiding patch
     [HarmonyPatch(typeof(RhythmController))]

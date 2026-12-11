@@ -109,8 +109,15 @@ namespace UNANIMATED.Countdown
                     __instance.display.text = CountdownController.text;
                 }
 
+                // Set deactivate timer
                 if (__instance.deactivateTimer > 0f) __instance.deactivateTimer -= Time.deltaTime * 1000f;
                 else if (__instance.deactivated && __instance.display.text != string.Empty) __instance.display.text = string.Empty;
+
+                // Set rotation
+                __instance.display.transform.localEulerAngles = new Vector3(0f, 0f, CountdownController.countdownRotation);
+
+                // Set font
+                if (CountdownController.countdownFont != null && __instance.display.font != CountdownController.countdownFont) __instance.display.font = CountdownController.countdownFont;
 
                 return false;
             }

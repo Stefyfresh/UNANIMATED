@@ -23,8 +23,9 @@ namespace UNANIMATED.Gameplay
         public static Color32 defaultWithinRangeColour;
         // public static SpawnDelayInfo spawnDelayOverride;
 
-        public static Dictionary<NoteAndLane, Tweener> noteColourTweeners = [];
+        public static readonly Dictionary<NoteAndLane, Tweener> noteColourTweeners = [];
         public static Dictionary<NoteAndLane, Color> noteColours = [];
+        public static Tweener inRangeTweener;
 
 
         public static void Init()
@@ -47,6 +48,7 @@ namespace UNANIMATED.Gameplay
             noteColourTweeners.Values.ToList().ForEach(tweener => tweener.Kill());
             noteColourTweeners.Clear();
             noteColours.Clear();
+            if (inRangeTweener != null && inRangeTweener.active) inRangeTweener.Kill();
 
             screenShakeOverride = false;
             screenRotOverride = false;
@@ -137,10 +139,20 @@ namespace UNANIMATED.Gameplay
 
                 case GameplayOption.NoteInRangeColour:
                     if (withinRangeColourField == null) GetWithinRangeColourField();
+                    if (inRangeTweener != null && inRangeTweener.active) inRangeTweener.Kill();
 
                     string newWithinRangeColour = currentCommand.GetStringParam(1);
-                    if (ColorUtility.TryParseHtmlString(newWithinRangeColour, out Color withinRangeColour)) withinRangeColourField.SetValue(null, (Color32)withinRangeColour);
-                    else if (newWithinRangeColour.Equals("Reset", StringComparison.OrdinalIgnoreCase)) withinRangeColourField.SetValue(null, defaultWithinRangeColour);
+
+                    if (ColorUtility.TryParseHtmlString(newWithinRangeColour, out Color withinRangeColour))
+                    {
+                        if (time > 0) inRangeTweener = DOTween.To(() => BaseNote.withinRangeColor, c => withinRangeColourField.SetValue(null, (Color32)c), withinRangeColour, time);
+                        else withinRangeColourField.SetValue(null, (Color32)withinRangeColour);
+                    }
+                    else if (newWithinRangeColour.Equals("Reset", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (time > 0) inRangeTweener = DOTween.To(() => BaseNote.withinRangeColor, c => withinRangeColourField.SetValue(null, (Color32)c), defaultWithinRangeColour, time);
+                        else withinRangeColourField.SetValue(null, defaultWithinRangeColour);
+                    }
                     break;
 
                     // case GameplayOption.SpawnDelay:

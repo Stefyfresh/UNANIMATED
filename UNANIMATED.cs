@@ -24,6 +24,7 @@ using UNANIMATED.Visuals;
 using BepInEx.Configuration;
 using UNANIMATED.Countdown;
 using UNANIMATED.Game;
+using UNANIMATED.Utils;
 
 
 namespace UNANIMATED
@@ -34,7 +35,7 @@ namespace UNANIMATED
     {
         public const string PLUGIN_GUID = "com.stefyfresh.UNANIMATED";
         public const string PLUGIN_NAME = "Stefyfresh's UNANIMATED";
-        public const string PLUGIN_VERSION = "0.1.32";
+        public const string PLUGIN_VERSION = "0.1.33";
         internal static new ManualLogSource Logger;
 
 
@@ -223,6 +224,7 @@ namespace UNANIMATED
                         }
 
                         // Initialize control classes
+                        FontManager.InitializeFonts();
                         Character.CharacterController.Init(__instance);
                         ShaderMaskingController.GetCorrectShaders();
                         VisualController.Init(__instance);

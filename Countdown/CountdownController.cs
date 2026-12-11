@@ -2,6 +2,7 @@ using System.Linq;
 using FMODUnity;
 using Rhythm;
 using TMPro;
+using UNANIMATED.Utils;
 using UnityEngine;
 
 namespace UNANIMATED.Countdown
@@ -21,9 +22,11 @@ namespace UNANIMATED.Countdown
         public static float countdownBeatLength;
         public static int[] countdownBeats;
         public static int currentCountdownBeat;
+        public static float countdownRotation;
         public static string text;
 
         public static EventReference countdownTick;
+        public static TMP_FontAsset countdownFont;
 
 
         public static void Reset()
@@ -36,8 +39,10 @@ namespace UNANIMATED.Countdown
             currentCountdownBeat = 0;
             countdownEnd = 0;
             countdownLength = 0;
+            countdownRotation = 0;
             countdownBeats = [];
-            countdownTick = default;
+            text = "";
+            countdownFont = null;
         }
 
         public static void AddCountdown(CommandEventInfo currentCommand)
@@ -63,38 +68,65 @@ namespace UNANIMATED.Countdown
         {
             // Get values
             CountdownOption type = currentCommand.GetEnumParamForced<CountdownOption>(0);
-            currentCountdownBeat = currentCommand.GetIntParam(1);
+            int countdownBeat = currentCommand.GetIntParam(1);
             float time = currentCommand.Duration;
 
             // Logging
             UNANIMATED.Logger.LogInfo($"Parsed countdown command at {currentCommand.Time} ms: {type} | params {currentCommand.ParamString} | length {currentCommand.Duration:0} ms");
 
-            // Enable custom countdowns
-            customCountdownEnabled = true;
-
-            // Disable the other code so we don't override it
-            disableCountdown = true;
-
             // Set the parameters
-            if (type == CountdownOption.Tick && currentCountdownBeat > 0)
+            switch (type)
             {
-                PlayCountdownTick();
-                playedTick = false;
-            }
-            else if (type == CountdownOption.Count || type == CountdownOption.Display)
-            {
-                if (time == 0) countdownBeatLength = float.MaxValue;
-                else countdownBeatLength = time;
-                requestingCountdown = true;
-                playedTick = false;
-                requestingText = false;
-            }
-            else if (type == CountdownOption.Text)
-            {
-                if (time == 0) countdownBeatLength = float.MaxValue;
-                else countdownBeatLength = time;
-                requestingText = true;
-                text = currentCommand.GetStringParam(1);
+                case CountdownOption.Tick:
+                    currentCountdownBeat = countdownBeat;
+                    if (currentCountdownBeat > 0)
+                    {
+                        PlayCountdownTick();
+                        playedTick = false;
+                    }
+                    break;
+
+                case CountdownOption.Count:
+                case CountdownOption.Display:
+                    currentCountdownBeat = countdownBeat;
+                    if (time == 0) countdownBeatLength = float.MaxValue;
+                    else countdownBeatLength = time;
+                    requestingCountdown = true;
+                    playedTick = false;
+                    requestingText = false;
+
+                    // Enable custom countdowns
+                    customCountdownEnabled = true;
+
+                    // Disable the other code so we don't override it
+                    disableCountdown = true;
+                    break;
+
+                case CountdownOption.Text:
+                    if (time == 0) countdownBeatLength = float.MaxValue;
+                    else countdownBeatLength = time;
+                    requestingText = true;
+                    text = currentCommand.GetStringParam(1);
+
+                    // Enable custom countdowns
+                    customCountdownEnabled = true;
+
+                    // Disable the other code so we don't override it
+                    disableCountdown = true;
+                    break;
+
+                case CountdownOption.RotationOffset:
+                    countdownRotation += currentCommand.GetFloatParam(1);
+                    break;
+
+                case CountdownOption.RotationTarget:
+                    countdownRotation = currentCommand.GetFloatParam(1);
+                    break;
+
+                case CountdownOption.Font:
+                    FontOption option = currentCommand.GetEnumParam<FontOption>(1);
+                    if (option != FontOption.None && FontManager.TryGetFont(option, out TMP_FontAsset font)) countdownFont = font;
+                    break;
             }
         }
 
@@ -171,7 +203,8 @@ namespace UNANIMATED.Countdown
             if (beat > 0)
             {
                 int random = beat % 2 == 0 ? Random.Range(-3, 1) : Random.Range(0, 4);
-                display.transform.Rotate(new Vector3(0f, 0f, random));
+                countdownRotation += random;
+                display.transform.localEulerAngles = new Vector3(0f, 0f, countdownRotation);
             }
         }
     }

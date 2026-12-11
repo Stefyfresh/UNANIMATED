@@ -7,5 +7,8 @@ namespace UNANIMATED.Countdown
         Tick,
         Display,
         Text,
+        RotationOffset,
+        RotationTarget,
+        Font,
     }
 }
