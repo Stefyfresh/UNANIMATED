@@ -7,21 +7,25 @@ namespace UNANIMATED.VideoPlayback
 {
     public static class VideoPlaybackController
     {
-        public static readonly float seekCooldown = 0.5f;
-        public static readonly float videoSyncOffsetMaxThreshold = 150f;
-        public static readonly float videoSyncTimebase = 1f;
-        public static readonly float maxPlaybackSpeedChange = 0.02f;
+        public static readonly float videoPlayerScale = 0.671f;
+        public static readonly float seekCooldownTime = 0.2f;
+        public static readonly float videoSyncOffsetMaxThreshold = 175f;
+        public static readonly float videoSyncFrameOffsetThreshold = 1.2f;
+        public static readonly float videoSyncSpeed = 0.5f;
+
+        // Logging
+        public static bool debugLoggingEnabled = true;
+        public static bool timeLoggingEnabled = false;
 
         // States
         public static bool showVideo;
         public static VideoPlayer player;
-        public static bool isPaused;
+        public static bool isPlaying;
         public static bool isSeeking;
-        public static float seekCooldownTime;
+        public static float currentSeekCooldown;
         public static bool isDone;
         public static float videoSyncOffset;
         public static float videoSyncCorrectionVelocity;
-        // public static int numCorrections;
 
         public static void Reset()
         {
@@ -34,13 +38,12 @@ namespace UNANIMATED.VideoPlayback
 
             showVideo = true;
             player = null;
-            isPaused = false;
+            isPlaying = false;
             isSeeking = false;
-            seekCooldownTime = 0;
+            currentSeekCooldown = 0;
             isDone = false;
             videoSyncOffset = 0;
-            // videoSyncCorrectionVelocity = 0;
-            // numCorrections = 0;
+            videoSyncCorrectionVelocity = 0;
         }
 
 
@@ -48,7 +51,7 @@ namespace UNANIMATED.VideoPlayback
         {
             playerGameObject.GetComponent<RawImage>().material = ShaderMaskingController.bgDimMaterial;
 
-            playerGameObject.transform.localScale = new Vector3(0.671f, 0.671f, 0.671f);
+            playerGameObject.transform.localScale = Vector3.one * videoPlayerScale;
             playerGameObject.transform.localPosition = new Vector3(playerGameObject.transform.localPosition.x, playerGameObject.transform.localPosition.y, 60);
         }
 
@@ -81,7 +84,6 @@ namespace UNANIMATED.VideoPlayback
                     showVideo = false;
                     break;
                 case VideoOption.Show:
-                    // SeekToVideoTime(RhythmController.Instance.songTracker.Position / 1000f);
                     showVideo = true;
                     break;
                 case VideoOption.AspectRatioMode:
@@ -91,12 +93,12 @@ namespace UNANIMATED.VideoPlayback
         }
 
 
-        public static void SeekToVideoTime(double time)
+        public static void SeekToVideoTime(double timeSeconds)
         {
             if (player)
             {
-                player.playbackSpeed = 1f;
-                player.frame = (long)(player.frameRate * time);
+                player.frame = (long)(player.frameRate * timeSeconds);
+                // player.time = timeSeconds;
                 videoSyncOffset = 0;
                 isSeeking = true;
             }

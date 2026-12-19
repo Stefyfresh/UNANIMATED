@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using HarmonyLib;
 using Rhythm;
@@ -22,20 +23,23 @@ namespace UNANIMATED.VideoPlayback
                     UNANIMATED.Logger.LogInfo("Custom video found and video playback is enabled! Playing video.");
 
                     // Set shader
-                    VideoPlaybackController.FixVideoPlayer(__instance.transform.Find("Video Player").gameObject);
+                    VideoPlaybackController.FixVideoPlayer(__instance.video.gameObject);
 
                     // Set video references
                     VideoPlaybackController.showVideo = true;
                     VideoPlaybackController.player = __instance.video;
                     VideoPlaybackController.isSeeking = false;
+                    VideoPlaybackController.isPlaying = false;
+                    VideoPlaybackController.videoSyncOffset = 0;
 
                     // Set video stuff
                     __instance.ResetMaskUpdate();
                     __instance.video.source = VideoSource.Url;
                     __instance.video.url = "file:///" + progression.customVideoPath.Replace("\\", "/");
                     __instance.video.waitForFirstFrame = false;
-                    __instance.video.skipOnDrop = false;
+                    __instance.video.skipOnDrop = true;
                     __instance.video.isLooping = false;
+                    __instance.video.playOnAwake = false;
                     __instance.video.timeReference = VideoTimeReference.ExternalTime;
                     __instance.video.timeUpdateMode = VideoTimeUpdateMode.GameTime;
                     __instance.video.audioOutputMode = VideoAudioOutputMode.None;
@@ -43,23 +47,51 @@ namespace UNANIMATED.VideoPlayback
                     __instance.video.externalReferenceTime = 0.0;
                     __instance.videoRenderTexture.texture = __instance.video.targetTexture = VideoPlaybackController.CreateRenderTexture();
                     __instance.videoRenderTexture.color = __instance.videoColor;
-                    __instance.playOnSongStart = true;
+                    __instance.playOnSongStart = false;
+                    __instance.allowVariableAnim = false;
 
                     // Subscribe to events
+
                     __instance.video.seekCompleted += (v) =>
                     {
                         VideoPlaybackController.isSeeking = false;
-                        VideoPlaybackController.seekCooldownTime = VideoPlaybackController.seekCooldown;
+                        VideoPlaybackController.videoSyncOffset = 0;
+                        VideoPlaybackController.currentSeekCooldown = VideoPlaybackController.seekCooldownTime;
+                        if (VideoPlaybackController.debugLoggingEnabled) UNANIMATED.Logger.LogMessage("Video seek completed!");
                     };
+
                     __instance.video.prepareCompleted += (v) =>
                     {
-                        v.Play();
-                        v.frame = (long)(v.frameRate * RhythmController.Instance.songTracker.Position / 1000f);
+                        // On prepare completed, play the video
+                        float positionSec = RhythmController.Instance.songTracker.Position / 1000f;
+                        if (positionSec >= 0)
+                        {
+                            v.Play();
+                            VideoPlaybackController.SeekToVideoTime(positionSec);
+                            VideoPlaybackController.isPlaying = true;
+                        }
+                        else v.Pause();
+                        if (VideoPlaybackController.debugLoggingEnabled) UNANIMATED.Logger.LogMessage("Video prepare completed!");
                     };
+
                     __instance.video.loopPointReached += (v) =>
                     {
                         VideoPlaybackController.isDone = true;
+                        if (VideoPlaybackController.debugLoggingEnabled) UNANIMATED.Logger.LogMessage("Video ended!");
                     };
+
+
+                    __instance.video.clockResyncOccurred += (v, s) =>
+                    {
+                        VideoPlaybackController.videoSyncOffset = 0;
+                        if (VideoPlaybackController.debugLoggingEnabled) UNANIMATED.Logger.LogMessage($"Video resync occurred! {s:0.000} s");
+                    };
+
+                    if (VideoPlaybackController.debugLoggingEnabled)
+                    {
+                        __instance.video.frameDropped += (v) => UNANIMATED.Logger.LogMessage("Video frame dropped!");
+                    }
+
 
                     // Prepare video
                     __instance.video.Prepare();
@@ -76,61 +108,91 @@ namespace UNANIMATED.VideoPlayback
     {
         static void Postfix(ref RhythmStencilMasks __instance)
         {
-            // most of this doesn't work because the video player is STUPID
-            // I won't even try to comment it, this is all a mess
-
             if (UNANIMATED.effectsEnabled && UNANIMATED.videoEnabled && __instance.gameObject.scene == SceneController.primaryScene && __instance.video && !string.IsNullOrEmpty(__instance.video.url))
             {
+                // Get player
                 VideoPlayer player = __instance.video;
-                float position = __instance.controller.songTracker.Position / 1000f;
-                player.externalReferenceTime = position;
 
-                VideoPlaybackController.seekCooldownTime -= Time.deltaTime;
 
+                // Set video enabled state
                 if (VideoPlaybackController.showVideo != __instance.videoRenderTexture.enabled) __instance.videoRenderTexture.enabled = VideoPlaybackController.showVideo;
 
-                if (!player.isPrepared || !player.canSetTime || VideoPlaybackController.isDone) return;
 
-                // VideoPlaybackController.videoSyncOffset = Mathf.Clamp(VideoPlaybackController.videoSyncOffset - (float)(player.time - position) * 1000f * Time.deltaTime * VideoPlaybackController.videoSyncKI, -VideoPlaybackController.videoSyncOffsetMaxThreshold, VideoPlaybackController.videoSyncOffsetMaxThreshold);
-                if (!VideoPlaybackController.isSeeking && VideoPlaybackController.seekCooldownTime <= VideoPlaybackController.seekCooldown / 2f) VideoPlaybackController.videoSyncOffset = Mathf.SmoothDamp(VideoPlaybackController.videoSyncOffset, -(float)(player.time - position) * 1000f, ref VideoPlaybackController.videoSyncCorrectionVelocity, VideoPlaybackController.videoSyncTimebase);
+                // Get current audio position
+                float positionSec = __instance.controller.songTracker.Position / 1000f;
 
-                if (JeffBezosController.approachTimeScale == 0)
+
+                // Don't do sync code if video is not valid yet or is done or the song has not started yet
+                if (!player.isPrepared || !player.canSetTime || VideoPlaybackController.isDone || positionSec < 0) return;
+
+
+                // Get and set reference time
+                player.externalReferenceTime = positionSec;
+
+
+                // Decrement seek cooldown time
+                if (VideoPlaybackController.currentSeekCooldown > 0) VideoPlaybackController.currentSeekCooldown -= Time.deltaTime;
+                else if (VideoPlaybackController.debugLoggingEnabled && positionSec > 0.5f)
                 {
-                    if (!VideoPlaybackController.isPaused)
-                    {
-                        VideoPlaybackController.isPaused = true;
-                        VideoPlaybackController.videoSyncOffset = 0;
-                        player.playbackSpeed = 0f;
-                        // player.Stop();
-                    }
+                    // Video sync offset is the smoothed difference between the current frame time and the actual audio time, used for debugging
+                    VideoPlaybackController.videoSyncOffset = Mathf.SmoothDamp(VideoPlaybackController.videoSyncOffset, -(float)(player.time - positionSec) * 1000f, ref VideoPlaybackController.videoSyncCorrectionVelocity, VideoPlaybackController.videoSyncSpeed);
                 }
-                else if (Time.timeScale > 0 && JeffBezosController.approachTimeScale == Time.timeScale && (player.isPaused || VideoPlaybackController.isPaused))
+
+
+                // Pause video if game is paused
+                if (Time.timeScale == 0 && VideoPlaybackController.isPlaying)
                 {
-                    VideoPlaybackController.isPaused = false;
-                    player.playbackSpeed = 1f;
+                    player.Pause();
+                    VideoPlaybackController.isPlaying = false;
+                }
+
+
+                // Play video if video is not playing and game is unpaused
+                else if (Time.timeScale > 0 && (player.isPaused || !VideoPlaybackController.isPlaying))
+                {
                     player.Play();
-                    // player.Prepare();
-                    VideoPlaybackController.SeekToVideoTime(position);
+                    VideoPlaybackController.isPlaying = true;
+                    VideoPlaybackController.videoSyncOffset = 0;
                 }
-                else if (!VideoPlaybackController.isSeeking)
+
+
+                // Synchronize and seek video if necessary
+                if (!VideoPlaybackController.isSeeking && VideoPlaybackController.currentSeekCooldown <= 0)
                 {
-                    // if (VideoPlaybackController.seekCooldownTime <= 0 && Mathf.Abs((float)(player.time - position)) >= VideoPlaybackController.videoSyncOffsetMaxThreshold / 1000f)
-                    if (VideoPlaybackController.seekCooldownTime <= 0 && Mathf.Abs(VideoPlaybackController.videoSyncOffset) >= VideoPlaybackController.videoSyncOffsetMaxThreshold)
+                    // If video is very off sync, fix it
+                    if (Mathf.Abs((float)(positionSec - player.time) * 1000f) >= VideoPlaybackController.videoSyncOffsetMaxThreshold || Mathf.Abs(VideoPlaybackController.videoSyncOffset) > VideoPlaybackController.videoSyncOffsetMaxThreshold)
                     {
-                        // UNANIMATED.Logger.LogInfo("Video is very off-sync, fixing!");
-                        player.Play();
-                        VideoPlaybackController.SeekToVideoTime(position);
-                        // VideoPlaybackController.numCorrections++;
+                        if (VideoPlaybackController.debugLoggingEnabled) UNANIMATED.Logger.LogMessage("Video is very off-sync, fixing!");
+                        VideoPlaybackController.SeekToVideoTime(positionSec);
                     }
-                    // else if (VideoPlaybackController.numCorrections <= 4 && VideoPlaybackController.seekCooldownTime <= -VideoPlaybackController.seekCooldown)
-                    // {
-                    //     float playbackFactor = VideoPlaybackController.videoSyncOffset / 1000f;
-                    //     if (Mathf.Abs(playbackFactor) > 0.005f) player.playbackSpeed = 1f + Mathf.Clamp(playbackFactor, -VideoPlaybackController.maxPlaybackSpeedChange, VideoPlaybackController.maxPlaybackSpeedChange);
-                    // }
+
+                    double delta = player.time - positionSec;
+                    if (Math.Abs(delta) > VideoPlaybackController.videoSyncFrameOffsetThreshold / player.frameRate)
+                    {
+                        if (delta > 0)
+                        {
+                            // Video is too fast, pause it for a frame
+                            player.Pause();
+                            VideoPlaybackController.isPlaying = false;
+                            if (VideoPlaybackController.debugLoggingEnabled) UNANIMATED.Logger.LogMessage("Video is too fast, pausing for a frame!");
+                            VideoPlaybackController.videoSyncOffset = 0;
+                            VideoPlaybackController.currentSeekCooldown = VideoPlaybackController.seekCooldownTime;
+
+                        }
+                        else if (delta < 0)
+                        {
+                            // Video is too slow, step forward a frame
+                            player.StepForward();
+                            if (VideoPlaybackController.debugLoggingEnabled) UNANIMATED.Logger.LogMessage("Video is too slow, stepping forward a frame!");
+                            VideoPlaybackController.videoSyncOffset = 0;
+                            VideoPlaybackController.currentSeekCooldown = VideoPlaybackController.seekCooldownTime;
+                        }
+                    }
                 }
 
 
-                // UNANIMATED.Logger.LogInfo($"{player.isPaused} | Pos: {position:0.000} | Vid: {player.time:0.000} | Clock: {player.clockTime:0.000} | D: {(player.time - position) * 1000f:0} | Off: {VideoPlaybackController.videoSyncOffset:0.0} | Spd: {player.playbackSpeed:0.00}");
+                // Time logging
+                if (VideoPlaybackController.timeLoggingEnabled) UNANIMATED.Logger.LogInfo($"{player.isPaused} | Pos: {positionSec:0.000} | Vid: {player.time:0.000} | Clk: {player.clockTime:0.000} | D: {(player.time - positionSec) * 1000f:0} | Off: {VideoPlaybackController.videoSyncOffset:0.0}");
             }
         }
     }

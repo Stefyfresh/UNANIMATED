@@ -161,28 +161,26 @@ namespace UNANIMATED.UI
     [HarmonyPatch(nameof(RhythmStencilMasks.Update))]
     internal class StencilMaskUpdatePrefix
     {
-        static bool Prefix()
+        static bool Prefix(ref RhythmStencilMasks __instance)
         {
             if (UNANIMATED.effectsEnabled)
             {
-                FileStorage.options.backgroundDimAmount = UIController.backgroundDimAmount;
+                // Set bg dimming
+                Color colour = __instance.backgroundDim.color;
+                colour.a = Mathf.Sin(UIController.backgroundDimAmount * 0.01f * 3.1415927f / 2f);
+                __instance.backgroundDim.color = colour;
+
+                // Do other stuff
+                if (__instance.allowVariableAnim)
+                {
+                    __instance.UpdateAllMasks();
+                }
+                __instance.CheckMaskUpdate();
+                __instance.ResetMaskUpdate();
+
+                return false;
             }
             return true;
-        }
-    }
-
-
-    // Stencil mask update postfix
-    [HarmonyPatch(typeof(RhythmStencilMasks))]
-    [HarmonyPatch(nameof(RhythmStencilMasks.Update))]
-    internal class StencilMaskUpdatePostfix
-    {
-        static void Postfix()
-        {
-            if (UNANIMATED.effectsEnabled)
-            {
-                FileStorage.options.backgroundDimAmount = UIController.backgroundDimUserSetting;
-            }
         }
     }
 

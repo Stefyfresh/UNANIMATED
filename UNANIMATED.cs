@@ -35,7 +35,7 @@ namespace UNANIMATED
     {
         public const string PLUGIN_GUID = "com.stefyfresh.UNANIMATED";
         public const string PLUGIN_NAME = "Stefyfresh's UNANIMATED";
-        public const string PLUGIN_VERSION = "0.1.33";
+        public const string PLUGIN_VERSION = "0.1.34";
         internal static new ManualLogSource Logger;
 
 
