@@ -276,7 +276,11 @@ namespace UNANIMATED.StageScene
                 UNANIMATED.Logger.LogInfo($"Parsed stage scene command at {currentCommand.Time} ms: stage {currentCommand.ParamString}");
 
                 string sceneName = currentCommand.GetStringParam(0);
-                Scene sceneToSwitch = SceneManager.GetSceneByName(sceneName);
+
+                Scene sceneToSwitch;
+                if (sceneName.Equals("Reset", StringComparison.Ordinal)) sceneToSwitch = primaryScene;
+                else sceneToSwitch = SceneManager.GetSceneByName(sceneName);
+
                 if (sceneToSwitch.IsValid() && activeSceneName != sceneName)
                 {
                     UNANIMATED.Logger.LogInfo($"Switching stage scene to {sceneName}.");
