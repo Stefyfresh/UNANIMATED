@@ -171,10 +171,8 @@ namespace UNANIMATED.UI
                 __instance.backgroundDim.color = colour;
 
                 // Do other stuff
-                if (__instance.allowVariableAnim)
-                {
-                    __instance.UpdateAllMasks();
-                }
+                if (__instance.allowVariableAnim) __instance.UpdateAllMasks();
+
                 __instance.CheckMaskUpdate();
                 __instance.ResetMaskUpdate();
 

@@ -6,5 +6,6 @@ namespace UNANIMATED.VideoPlayback
         Show,
         Hide,
         AspectRatioMode,
+        Lock,
     }
 }

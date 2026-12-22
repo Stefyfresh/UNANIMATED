@@ -26,6 +26,9 @@ namespace UNANIMATED.VideoPlayback
         public static bool isDone;
         public static float videoSyncOffset;
         public static float videoSyncCorrectionVelocity;
+        public static VideoLockMode videoLockMode;
+        public static Vector3 videoLockPosition;
+        public static Quaternion videoLockRotation;
 
         public static void Reset()
         {
@@ -44,6 +47,40 @@ namespace UNANIMATED.VideoPlayback
             isDone = false;
             videoSyncOffset = 0;
             videoSyncCorrectionVelocity = 0;
+            videoLockMode = VideoLockMode.None;
+        }
+
+
+        public static void ParseCommand(CommandEventInfo currentCommand)
+        {
+            VideoOption type = currentCommand.GetEnumParamForced<VideoOption>(0);
+
+            UNANIMATED.Logger.LogInfo($"Parsed video command at {currentCommand.Time} ms: {type} | params {currentCommand.ParamString} | length {currentCommand.Duration:0} ms");
+
+            switch (type)
+            {
+                case VideoOption.Hide:
+                    showVideo = false;
+                    break;
+
+                case VideoOption.Show:
+                    showVideo = true;
+                    break;
+
+                case VideoOption.AspectRatioMode:
+                    player.aspectRatio = currentCommand.GetEnumParam<VideoAspectRatio>(1);
+                    break;
+
+                case VideoOption.Lock:
+                    videoLockMode = currentCommand.GetEnumParam<VideoLockMode>(1);
+
+                    if (videoLockMode == VideoLockMode.ToWorld)
+                    {
+                        videoLockPosition = player.transform.position;
+                        videoLockRotation = player.transform.rotation;
+                    }
+                    break;
+            }
         }
 
 
@@ -69,39 +106,6 @@ namespace UNANIMATED.VideoPlayback
             };
 
             return renderTexture;
-        }
-
-
-        public static void ParseCommand(CommandEventInfo currentCommand)
-        {
-            VideoOption type = currentCommand.GetEnumParamForced<VideoOption>(0);
-
-            UNANIMATED.Logger.LogInfo($"Parsed video command at {currentCommand.Time} ms: {type} | params {currentCommand.ParamString} | length {currentCommand.Duration:0} ms");
-
-            switch (type)
-            {
-                case VideoOption.Hide:
-                    showVideo = false;
-                    break;
-                case VideoOption.Show:
-                    showVideo = true;
-                    break;
-                case VideoOption.AspectRatioMode:
-                    player.aspectRatio = currentCommand.GetEnumParam<VideoAspectRatio>(1);
-                    break;
-            }
-        }
-
-
-        public static void SeekToVideoTime(double timeSeconds)
-        {
-            if (player)
-            {
-                player.frame = (long)(player.frameRate * timeSeconds);
-                // player.time = timeSeconds;
-                videoSyncOffset = 0;
-                isSeeking = true;
-            }
         }
     }
 }
