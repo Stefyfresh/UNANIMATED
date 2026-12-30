@@ -189,7 +189,7 @@ namespace UNANIMATED.UI
     [HarmonyPatch(nameof(RhythmController.FixedUpdate))]
     internal class BaseNoteUpdateBeginPatch
     {
-        static bool Prefix(ref RhythmController __instance)
+        static void Prefix(ref RhythmController __instance)
         {
             if (UNANIMATED.effectsEnabled && __instance != null && __instance.activeNotes != null)
             {
@@ -209,7 +209,6 @@ namespace UNANIMATED.UI
                     }
                 }
             }
-            return true;
         }
     }
 }
