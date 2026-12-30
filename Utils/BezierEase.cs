@@ -64,7 +64,7 @@ namespace UNANIMATED.Utils
             if (IsFalsy(m) || D > 1e-12 * h * h)
             {
                 // one real root (Cardano), taking the cube root that does not cancel
-                float U = -Mathf.Pow(h < 0 ? h - Mathf.Sqrt(D) : h + Mathf.Sqrt(D), 1f / 3f);
+                float U = h < 0 ? Mathf.Pow(-h + Mathf.Sqrt(D), 1f / 3f) : -Mathf.Pow(h + Mathf.Sqrt(D), 1f / 3f);
                 // || 0: triple root, m = h = 0
 
                 if (U == 0) v = 0;
@@ -83,6 +83,6 @@ namespace UNANIMATED.Utils
         private float Y(float t, float ay, float by, float cy) => ((ay * t + by) * t + cy) * t;
 
 
-        private bool IsFalsy(float x) => x == 0 || float.IsNaN(x) || float.IsInfinity(x);
+        private bool IsFalsy(float x) => x == 0 || float.IsNaN(x);
     }
 }
