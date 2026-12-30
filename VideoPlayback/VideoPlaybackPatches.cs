@@ -25,6 +25,9 @@ namespace UNANIMATED.VideoPlayback
                     // Set shader
                     VideoPlaybackController.FixVideoPlayer(__instance.video.gameObject);
 
+                    // Add video playback synchronizer
+                    __instance.video.gameObject.AddComponent<VideoSynchronizer>();
+
                     // Set video references
                     VideoPlaybackController.showVideo = true;
                     VideoPlaybackController.player = __instance.video;
@@ -48,12 +51,7 @@ namespace UNANIMATED.VideoPlayback
                     {
                         __instance.video.seekCompleted += (v) => VideoPlaybackController.videoSyncOffset = 0;
                         __instance.video.clockResyncOccurred += (v, s) => VideoPlaybackController.videoSyncOffset = 0;
-                        __instance.video.frameDropped += (v) => UNANIMATED.Logger.LogMessage("Video frame dropped!");
                     }
-
-                    // Add video playback synchronizer
-                    __instance.video.gameObject.AddComponent<VideoSynchronizer>();
-
 
                     // Prepare video
                     __instance.video.Prepare();

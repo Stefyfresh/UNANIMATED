@@ -9,9 +9,9 @@ namespace UNANIMATED.VideoPlayback
     {
         // Constants
         private static readonly bool debugLogging = true;
-        private static readonly float seekCooldownTime = 0.15f;
+        private static readonly float seekCooldownTime = 0.10f;
         private static readonly float videoSyncOffsetMaxThreshold = 150f;
-        private static readonly float videoSyncFrameOffsetThreshold = 1.15f;
+        private static readonly float videoSyncFrameOffsetThreshold = 1.10f;
 
         private VideoPlayer player;
         private RhythmController controller;
@@ -22,6 +22,10 @@ namespace UNANIMATED.VideoPlayback
         private bool _isDone;
         private bool _ignoreController;
         private float _currentSeekCooldown;
+
+        // Position is the SongTracker position PLUS 60 ms to account for the -60 offset in charts that is 
+        // inversely compensated for with players' chart offset, converted to seconds, minus the video time offset
+        private float PositionSec => controller != null ? controller.songTracker.Position / 1000f + 0.060f - _videoTimeOffset : 0;
 
 
         private void Awake()
@@ -42,33 +46,11 @@ namespace UNANIMATED.VideoPlayback
 
 
             // Seek completed event
-            player.seekCompleted += (v) =>
-            {
-                if (debugLogging) UNANIMATED.Logger.LogMessage("Video seek completed!");
-                _isSeeking = false;
-                BlockNewSeeking();
-            }; ;
+            player.seekCompleted += OnSeekCompleted;
 
 
             // Prepare completed event
-            player.prepareCompleted += (v) =>
-            {
-                // On prepare completed, play the video
-                float positionSec = controller.songTracker.TimelinePosition / 1000f - _videoTimeOffset;
-                if (positionSec > 0)
-                {
-                    v.Play();
-                    SeekToVideoTime(positionSec);
-                    _isPlaying = true;
-                }
-                else if (_videoTimeOffset < 0)
-                {
-                    SeekToVideoTime(-_videoTimeOffset);
-                    _isSeeking = true;
-                }
-                // else v.Pause();
-                if (debugLogging) UNANIMATED.Logger.LogMessage("Video prepare completed!");
-            };
+            player.prepareCompleted += OnPrepareCompleted;
 
 
             // End of video event
@@ -88,20 +70,16 @@ namespace UNANIMATED.VideoPlayback
         {
             if (player != null && controller != null && player.isPrepared && player.canSetTime)
             {
-                // Get current audio position
-                float positionSec = controller.songTracker.TimelinePosition / 1000f - _videoTimeOffset;
-
-
                 // Don't do anything if video is not valid yet or is done
-                if (_isDone || positionSec < 0) return;
+                if (_isDone || PositionSec < 0) return;
 
 
                 // Secondary done check
-                if (!_isDone && (Math.Max(positionSec, player.time) >= player.length || player.frame >= (long)player.frameCount)) OnComplete();
+                if (!_isDone && (Math.Max(PositionSec, player.time) >= player.length || player.frame >= (long)player.frameCount)) OnComplete();
 
 
                 // Set reference time
-                if (!_ignoreController) player.externalReferenceTime = Math.Max(0, positionSec);
+                if (!_ignoreController) player.externalReferenceTime = Math.Max(0, PositionSec);
 
 
                 // Prevent player from randomly pausing when ignoring controller
@@ -146,13 +124,13 @@ namespace UNANIMATED.VideoPlayback
                 if (!_isSeeking && _currentSeekCooldown <= 0)
                 {
                     // If video is very off sync, fix it
-                    if (Mathf.Abs((float)(positionSec - player.time) * 1000f) >= videoSyncOffsetMaxThreshold)
+                    if (Mathf.Abs((float)(PositionSec - player.time) * 1000f) >= videoSyncOffsetMaxThreshold)
                     {
                         if (debugLogging) UNANIMATED.Logger.LogMessage("Video is very off-sync, fixing!");
-                        SeekToVideoTime(positionSec);
+                        SeekToVideoTime(PositionSec);
                     }
 
-                    double delta = player.time - positionSec;
+                    double delta = player.time - PositionSec;
                     if (Math.Abs(delta) > videoSyncFrameOffsetThreshold / player.frameRate)
                     {
                         if (delta > 0)
@@ -187,6 +165,7 @@ namespace UNANIMATED.VideoPlayback
         {
             if (player)
             {
+                // player.frame = (long)(player.frameRate * timeSeconds);
                 player.time = timeSeconds;
                 _isSeeking = true;
             }
@@ -196,6 +175,32 @@ namespace UNANIMATED.VideoPlayback
         private void BlockNewSeeking()
         {
             _currentSeekCooldown = seekCooldownTime;
+        }
+
+
+        private void OnPrepareCompleted(VideoPlayer v)
+        {
+            // On prepare completed, play the video
+            if (PositionSec > 0)
+            {
+                v.Play();
+                SeekToVideoTime(PositionSec);
+                _isPlaying = true;
+            }
+            else if (_videoTimeOffset < 0)
+            {
+                SeekToVideoTime(-_videoTimeOffset);
+            }
+            // else v.Pause();
+            if (debugLogging) UNANIMATED.Logger.LogMessage("Video prepare completed!");
+        }
+
+
+        private void OnSeekCompleted(VideoPlayer v)
+        {
+            if (debugLogging) UNANIMATED.Logger.LogMessage("Video seek completed!");
+            _isSeeking = false;
+            BlockNewSeeking();
         }
 
 
